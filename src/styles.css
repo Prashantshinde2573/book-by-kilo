@@ -14833,23 +14833,62 @@ body {
   flex-wrap: wrap;
 }
 
-.orders-empty-actions .secondary {
+.orders-empty-actions .cta,
+.orders-browse-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 6px;
+  background: var(--red, #e52b2f);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(229, 43, 47, 0.25);
+  transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.orders-empty-actions .cta:hover,
+.orders-browse-btn:hover {
+  background: #dc2626;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(229, 43, 47, 0.35);
+  color: #ffffff;
+}
+
+.orders-empty-actions .cta:active,
+.orders-browse-btn:active {
+  transform: translateY(0);
+}
+
+.orders-empty-actions .secondary,
+.orders-surprise-btn {
   border: 1px solid #cbd5e1 !important;
   background: #ffffff;
   color: #0f172a;
-  padding: 12px 22px;
+  min-height: 46px;
+  padding: 0 22px;
   border-radius: 6px;
   font-weight: 600;
   font-size: 14px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  transition: all 0.2s ease;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  transition: all 0.18s ease;
 }
 
-.orders-empty-actions .secondary:hover {
+.orders-empty-actions .secondary:hover,
+.orders-surprise-btn:hover {
   background: #f8fafc;
   border-color: #94a3b8 !important;
+  color: #0f172a;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
 .orders-count-header {

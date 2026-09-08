@@ -76,10 +76,10 @@ export default function MyOrdersPage() {
               You haven't placed any book orders yet. Explore our curated stacks and get pre-loved books by weight delivered straight to your door!
             </p>
             <div className="orders-empty-actions">
-              <Link to="/catalogue" className="cta">
+              <Link to="/catalogue" className="cta orders-browse-btn">
                 <FiShoppingBag /> Browse All Books
               </Link>
-              <Link to="/surprise-stack" className="secondary">
+              <Link to="/surprise-stack" className="secondary orders-surprise-btn">
                 Explore Surprise Stacks <FiArrowRight />
               </Link>
             </div>
