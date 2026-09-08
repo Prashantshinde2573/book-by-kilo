@@ -14,6 +14,14 @@ export const categoryOptions = [
   { label: "Biography & Memoir", value: "biography" },
 ];
 
+export const bindingOptions = [
+  { label: "All Bindings", value: "all" },
+  { label: "Paperback", value: "paperback" },
+  { label: "Hardcover", value: "hardcover" },
+  { label: "Boardbook", value: "boardbook" },
+  { label: "Coffee Table", value: "coffee-table" },
+];
+
 export const languageOptions = [
   { label: "All Languages", value: "all" },
   { label: "English", value: "english" },
@@ -80,6 +88,17 @@ export function normalizeCategory(val) {
   return s;
 }
 
+// Helper to normalize binding slugs across variations
+export function normalizeBinding(val) {
+  if (!val || val === "all") return "all";
+  const s = String(val).toLowerCase().replace(/&quot;/g, "").replace(/["']/g, "").trim();
+  if (s.includes("paperback")) return "paperback";
+  if (s.includes("hardcover")) return "hardcover";
+  if (s.includes("board")) return "boardbook";
+  if (s.includes("coffee")) return "coffee-table";
+  return s;
+}
+
 // Helper to normalize collection slugs across variations
 export function normalizeCollection(val) {
   if (!val || val === "all") return "all";
@@ -97,6 +116,8 @@ export function normalizeCollection(val) {
 export default function FilterSidebar({
   categoryFilter = "all",
   setCategoryFilter,
+  bindingFilter = "all",
+  setBindingFilter,
   languageFilter = "all",
   setLanguageFilter,
   collectionFilter = "all",
@@ -113,6 +134,7 @@ export default function FilterSidebar({
   onMobileClose,
 }) {
   const currentCategory = normalizeCategory(categoryFilter);
+  const currentBinding = normalizeBinding(bindingFilter);
   const currentLanguage = String(languageFilter || "all").toLowerCase();
   const currentCollection = String(collectionFilter || "all");
   const currentAuthor = String(authorFilter || "all");
@@ -123,6 +145,7 @@ export default function FilterSidebar({
       onClearAll();
     } else {
       if (setCategoryFilter) setCategoryFilter("all");
+      if (setBindingFilter) setBindingFilter("all");
       if (setLanguageFilter) setLanguageFilter("all");
       if (setCollectionFilter) setCollectionFilter("all");
       if (setAuthorFilter) setAuthorFilter("all");
@@ -133,6 +156,7 @@ export default function FilterSidebar({
 
   const hasActiveFilters =
     currentCategory !== "all" ||
+    currentBinding !== "all" ||
     currentLanguage !== "all" ||
     currentCollection !== "all" ||
     currentAuthor !== "all" ||
@@ -183,19 +207,16 @@ export default function FilterSidebar({
       const trackRect = trackEl.getBoundingClientRect();
       const contentHeight = contentEl.offsetHeight;
       const windowHeight = window.innerHeight;
-      const bottomGap = 20; // gap from bottom of viewport
+      const bottomGap = 20;
 
       const trackDocTop = trackRect.top + window.scrollY;
       const contentBottomDoc = trackDocTop + contentHeight;
       const viewportBottomDoc = window.scrollY + windowHeight;
 
-      // Has the sidebar top reached/scrolled past the fixed header line (~80px)?
       const isPastHeader = trackRect.top <= 80;
-      // Has user scrolled enough that sidebar bottom hits bottom of viewport?
       const hasReachedViewportBottom = viewportBottomDoc >= contentBottomDoc + bottomGap;
 
       if (!isPastHeader || !hasReachedViewportBottom) {
-        // State 1: Normal initial document flow
         setStickyStyle({
           position: "relative",
           top: "0px",
@@ -204,7 +225,6 @@ export default function FilterSidebar({
           left: "auto",
         });
       } else if (trackRect.bottom > windowHeight - bottomGap) {
-        // State 2: Bottom-Sticky to Viewport
         setStickyStyle({
           position: "fixed",
           top: "auto",
@@ -213,7 +233,6 @@ export default function FilterSidebar({
           left: `${trackRect.left}px`,
         });
       } else {
-        // State 3: Reached end of parent catalogue container
         setStickyStyle({
           position: "absolute",
           top: "auto",
@@ -238,7 +257,7 @@ export default function FilterSidebar({
       window.removeEventListener("scroll", handleScrollOrResize);
       window.removeEventListener("resize", handleScrollOrResize);
     };
-  }, [categoryFilter, languageFilter, collectionFilter, authorFilter, priceFilter, sortBy, resultCount]);
+  }, [categoryFilter, bindingFilter, languageFilter, collectionFilter, authorFilter, priceFilter, sortBy, resultCount]);
 
   const content = (
     <div className="myntra-filter-inner">
@@ -252,9 +271,65 @@ export default function FilterSidebar({
         )}
       </div>
 
-      {/* Section 1: Languages */}
+      {/* Section 1: Binding Filter */}
       <div className="myntra-filter-section">
-        <span className="myntra-section-heading">LANGUAGES</span>
+        <div className="myntra-section-header-row">
+          <span className="myntra-section-heading">BINDING</span>
+          {currentBinding !== "all" && (
+            <button
+              type="button"
+              className="myntra-section-clear-btn"
+              onClick={() => setBindingFilter && setBindingFilter("all")}
+              aria-label="Clear binding filter"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        <div className="myntra-options-list">
+          {bindingOptions.map((opt) => {
+            const isChecked = currentBinding === opt.value;
+            return (
+              <label
+                key={opt.value}
+                className={`myntra-radio-label ${isChecked ? "active" : ""}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (setBindingFilter) {
+                    setBindingFilter(isChecked && opt.value !== "all" ? "all" : opt.value);
+                  }
+                }}
+              >
+                <input
+                  type="radio"
+                  name="filter-binding"
+                  value={opt.value}
+                  checked={isChecked}
+                  readOnly
+                />
+                <span className="myntra-custom-radio" />
+                <span className="myntra-option-text">{opt.label}</span>
+              </label>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Section 2: Languages */}
+      <div className="myntra-filter-section">
+        <div className="myntra-section-header-row">
+          <span className="myntra-section-heading">LANGUAGES</span>
+          {currentLanguage !== "all" && (
+            <button
+              type="button"
+              className="myntra-section-clear-btn"
+              onClick={() => setLanguageFilter && setLanguageFilter("all")}
+              aria-label="Clear language filter"
+            >
+              Clear
+            </button>
+          )}
+        </div>
         <div className="myntra-options-list">
           {languageOptions.map((opt) => {
             const isChecked = currentLanguage === opt.value.toLowerCase();
@@ -264,7 +339,9 @@ export default function FilterSidebar({
                 className={`myntra-radio-label ${isChecked ? "active" : ""}`}
                 onClick={(e) => {
                   e.preventDefault();
-                  if (setLanguageFilter) setLanguageFilter(opt.value);
+                  if (setLanguageFilter) {
+                    setLanguageFilter(isChecked && opt.value !== "all" ? "all" : opt.value);
+                  }
                 }}
               >
                 <input
@@ -282,9 +359,21 @@ export default function FilterSidebar({
         </div>
       </div>
 
-      {/* Section 2: Categories */}
+      {/* Section 3: Categories */}
       <div className="myntra-filter-section">
-        <span className="myntra-section-heading">CATEGORIES</span>
+        <div className="myntra-section-header-row">
+          <span className="myntra-section-heading">CATEGORIES</span>
+          {currentCategory !== "all" && (
+            <button
+              type="button"
+              className="myntra-section-clear-btn"
+              onClick={() => setCategoryFilter && setCategoryFilter("all")}
+              aria-label="Clear category filter"
+            >
+              Clear
+            </button>
+          )}
+        </div>
         <div className="myntra-options-list">
           {categoryOptions.map((opt) => {
             const isChecked = currentCategory === opt.value;
@@ -294,7 +383,9 @@ export default function FilterSidebar({
                 className={`myntra-radio-label ${isChecked ? "active" : ""}`}
                 onClick={(e) => {
                   e.preventDefault();
-                  if (setCategoryFilter) setCategoryFilter(opt.value);
+                  if (setCategoryFilter) {
+                    setCategoryFilter(isChecked && opt.value !== "all" ? "all" : opt.value);
+                  }
                 }}
               >
                 <input
@@ -312,9 +403,21 @@ export default function FilterSidebar({
         </div>
       </div>
 
-      {/* Section 3: Collections */}
+      {/* Section 4: Collections */}
       <div className="myntra-filter-section">
-        <span className="myntra-section-heading">COLLECTIONS</span>
+        <div className="myntra-section-header-row">
+          <span className="myntra-section-heading">COLLECTIONS</span>
+          {currentCollection !== "all" && (
+            <button
+              type="button"
+              className="myntra-section-clear-btn"
+              onClick={() => setCollectionFilter && setCollectionFilter("all")}
+              aria-label="Clear collection filter"
+            >
+              Clear
+            </button>
+          )}
+        </div>
         <div className="myntra-options-list">
           {collectionOptions.map((opt) => {
             const isChecked = currentCollection === opt.value;
@@ -324,7 +427,9 @@ export default function FilterSidebar({
                 className={`myntra-radio-label ${isChecked ? "active" : ""}`}
                 onClick={(e) => {
                   e.preventDefault();
-                  if (setCollectionFilter) setCollectionFilter(opt.value);
+                  if (setCollectionFilter) {
+                    setCollectionFilter(isChecked && opt.value !== "all" ? "all" : opt.value);
+                  }
                 }}
               >
                 <input
@@ -342,9 +447,21 @@ export default function FilterSidebar({
         </div>
       </div>
 
-      {/* Section 4: Authors */}
+      {/* Section 5: Authors */}
       <div className="myntra-filter-section">
-        <span className="myntra-section-heading">AUTHORS</span>
+        <div className="myntra-section-header-row">
+          <span className="myntra-section-heading">AUTHORS</span>
+          {currentAuthor !== "all" && (
+            <button
+              type="button"
+              className="myntra-section-clear-btn"
+              onClick={() => setAuthorFilter && setAuthorFilter("all")}
+              aria-label="Clear author filter"
+            >
+              Clear
+            </button>
+          )}
+        </div>
         <div className="myntra-options-list">
           {authorOptions.map((opt) => {
             const isChecked = currentAuthor.toLowerCase() === opt.value.toLowerCase();
@@ -354,7 +471,9 @@ export default function FilterSidebar({
                 className={`myntra-radio-label ${isChecked ? "active" : ""}`}
                 onClick={(e) => {
                   e.preventDefault();
-                  if (setAuthorFilter) setAuthorFilter(opt.value);
+                  if (setAuthorFilter) {
+                    setAuthorFilter(isChecked && opt.value !== "all" ? "all" : opt.value);
+                  }
                 }}
               >
                 <input
@@ -372,9 +491,21 @@ export default function FilterSidebar({
         </div>
       </div>
 
-      {/* Section 5: Price Limit */}
+      {/* Section 6: Price Limit */}
       <div className="myntra-filter-section">
-        <span className="myntra-section-heading">PRICE LIMIT</span>
+        <div className="myntra-section-header-row">
+          <span className="myntra-section-heading">PRICE LIMIT</span>
+          {currentPrice !== "all" && (
+            <button
+              type="button"
+              className="myntra-section-clear-btn"
+              onClick={() => setPriceFilter && setPriceFilter("all")}
+              aria-label="Clear price filter"
+            >
+              Clear
+            </button>
+          )}
+        </div>
         <div className="myntra-options-list">
           {priceLimitOptions.map((opt) => {
             const isChecked = currentPrice === opt.value;
@@ -384,7 +515,9 @@ export default function FilterSidebar({
                 className={`myntra-radio-label ${isChecked ? "active" : ""}`}
                 onClick={(e) => {
                   e.preventDefault();
-                  if (setPriceFilter) setPriceFilter(opt.value);
+                  if (setPriceFilter) {
+                    setPriceFilter(isChecked && opt.value !== "all" ? "all" : opt.value);
+                  }
                 }}
               >
                 <input

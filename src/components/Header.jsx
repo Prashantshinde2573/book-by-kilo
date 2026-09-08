@@ -23,7 +23,7 @@ const megaCategories = [
 ];
 
 export default function Header() {
-  const { cartCount, setCartOpen, list, notify } = useAppContext();
+  const { cartCount, setCartOpen, list, notify, user, logout } = useAppContext();
   const [menuOpen, setMenuOpen] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileCatOpen, setMobileCatOpen] = useState(false);
@@ -195,6 +195,9 @@ export default function Header() {
 
         {/* Mobile Drawer Footer Actions */}
         <div className="mobile-nav-footer">
+          <Link to="/orders" className="mobile-footer-link" onClick={() => setMenuOpen(false)}>
+            <FiBook style={{ marginRight: "8px" }} /> My Orders
+          </Link>
           <Link to="/wishlist" className="mobile-footer-link" onClick={() => setMenuOpen(false)}>
             <FiHeart style={{ marginRight: "8px" }} /> My Wishlist ({list.length})
           </Link>
@@ -229,14 +232,26 @@ export default function Header() {
           {profileOpen && (
             <div className="profile-dropdown">
               <div className="profile-user-info">
-                <strong>Guest Reader</strong>
-                <small>reader@booksbykilo.in</small>
+                <strong>{user?.name || "Guest Reader"}</strong>
+                <small>{user?.email || "reader@booksbykilo.in"}</small>
               </div>
               <hr />
+              <button onClick={() => { navigate("/orders"); setProfileOpen(false); }}>My Orders</button>
               <button onClick={() => { navigate("/wishlist"); setProfileOpen(false); }}>My Wishlist ({list.length})</button>
               <button onClick={() => { navigate("/cart"); setProfileOpen(false); }}>My Cart</button>
-              <button onClick={() => { navigate("/login"); setProfileOpen(false); }}>Sign In</button>
-              <button className="signout-btn" onClick={() => { notify("Signed out"); setProfileOpen(false); }}>Sign Out</button>
+              {user ? (
+                <button
+                  className="signout-btn"
+                  onClick={() => {
+                    logout();
+                    setProfileOpen(false);
+                  }}
+                >
+                  Sign Out
+                </button>
+              ) : (
+                <button onClick={() => { navigate("/login"); setProfileOpen(false); }}>Sign In</button>
+              )}
             </div>
           )}
         </div>

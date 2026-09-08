@@ -1,10 +1,27 @@
 // ─── Real Books by Kilo Complete Dataset (Imported via optimized JSON) ─────────────
 import rawBooks from "./books.json";
+import { getBookEnvironmentalSavingKg } from "../utils/environmental";
 
 export const formatPrice = (price) => {
   if (price === undefined || price === null || isNaN(price)) return "₹0";
   return `₹${Number(price).toLocaleString("en-IN")}`;
 };
+
+export function normalizeBindingName(rawBinding) {
+  if (!rawBinding) return "Paperback";
+  const clean = String(rawBinding)
+    .replace(/&quot;/g, "")
+    .replace(/["']/g, "")
+    .trim();
+  const lower = clean.toLowerCase();
+  if (lower.includes("paperback")) return "Paperback";
+  if (lower.includes("hardcover")) return "Hardcover";
+  if (lower.includes("board")) return "Boardbook";
+  if (lower.includes("coffee")) return "Coffee Table";
+  if (lower.includes("sound")) return "Soundbook";
+  if (lower.includes("flap")) return "Flap Book";
+  return clean || "Paperback";
+}
 
 export function getNormalizedBook(book) {
   if (!book) return null;
@@ -46,6 +63,8 @@ export function getNormalizedBook(book) {
   }
 
   const primaryLang = book.language || langs[0];
+  const binding = normalizeBindingName(book.binding);
+  const environmentalSavingKg = getBookEnvironmentalSavingKg({ ...book, weight });
 
   return {
     ...book,
@@ -59,6 +78,8 @@ export function getNormalizedBook(book) {
     salePrice,
     mrp,
     discount,
+    binding,
+    environmentalSavingKg,
     tier: book.tier || (ratePerKg >= 499 ? "Premium" : ratePerKg >= 399 ? "Classic" : "Standard"),
     language: primaryLang,
     languages: book.languages || langs,

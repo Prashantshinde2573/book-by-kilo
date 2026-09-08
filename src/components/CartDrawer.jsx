@@ -1,17 +1,13 @@
-import { FiCheck, FiMinus, FiPlus, FiShoppingCart, FiTrash2, FiX } from "react-icons/fi";
+import { FiMinus, FiPlus, FiShoppingCart, FiTrash2, FiX } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { getNormalizedBook, formatPrice } from "../data/books";
 import { useAppContext } from "../context/AppContext";
 
 export default function CartDrawer() {
-  const { cart, cartOpen, setCartOpen, updateCartQty, removeFromCart, clearCart, notify } = useAppContext();
+  const { cart, cartTotals, cartOpen, setCartOpen, updateCartQty, removeFromCart, clearCart } = useAppContext();
   const navigate = useNavigate();
 
-  const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const totalPrice = cart.reduce((sum, item) => {
-    const norm = getNormalizedBook(item.book || item);
-    return sum + norm.salePrice * item.quantity;
-  }, 0);
+  const { totalCount, totalPrice, totalMrp, totalSavings, savingsPercent } = cartTotals;
 
   if (!cartOpen) return null;
 
@@ -41,14 +37,27 @@ export default function CartDrawer() {
                 const normBook = getNormalizedBook(book);
                 return (
                   <div className="cart-item-row" key={id}>
-                    <img src={normBook.image} alt={normBook.title} className="cart-item-thumb" />
+                    <img
+                      src={normBook.image}
+                      alt={normBook.title}
+                      className="cart-item-thumb"
+                      onError={(e) => {
+                        e.currentTarget.src = "/brand/classic.webp";
+                      }}
+                    />
                     <div className="cart-item-info">
                       <strong className="cart-item-title">{normBook.title}</strong>
-                      <span className="cart-item-author">by {normBook.author}</span>
+                      <span className="cart-item-author">
+                        by {normBook.author} • <span className="checkout-binding-tag">{normBook.binding || "Paperback"}</span>
+                      </span>
                       <div className="cart-item-price-row">
                         <span className="cart-item-sale-price">{formatPrice(normBook.salePrice)}</span>
-                        {normBook.mrp > normBook.salePrice && <span className="cart-item-mrp">{formatPrice(normBook.mrp)}</span>}
-                        {normBook.discount > 0 && <span className="cart-item-discount-badge">{normBook.discount}% OFF</span>}
+                        {normBook.mrp > normBook.salePrice && (
+                          <span className="cart-item-mrp">{formatPrice(normBook.mrp)}</span>
+                        )}
+                        {normBook.discount > 0 && (
+                          <span className="cart-item-discount-badge">{normBook.discount}% OFF</span>
+                        )}
                       </div>
                     </div>
                     <div className="cart-item-ctrl">
@@ -68,14 +77,35 @@ export default function CartDrawer() {
 
         {cart.length > 0 && (
           <div className="cart-drawer-footer">
+            {totalSavings > 0 && (
+              <div className="cart-summary-line" style={{ color: "#16a34a", fontSize: "13px", fontWeight: 600 }}>
+                <span>Total Savings:</span>
+                <span>{formatPrice(totalSavings)} ({savingsPercent}% OFF)</span>
+              </div>
+            )}
             <div className="cart-summary-line total">
-              <span>Subtotal</span>
+              <span>Total Payable</span>
               <strong>{formatPrice(totalPrice)}</strong>
             </div>
-            <button className="cta checkout-btn" onClick={() => { setCartOpen(false); navigate("/cart"); }}>
-              View Cart & Checkout • {formatPrice(totalPrice)}
+            <button
+              className="cta checkout-btn"
+              onClick={() => {
+                setCartOpen(false);
+                navigate("/checkout");
+              }}
+            >
+              Proceed to Checkout • {formatPrice(totalPrice)}
             </button>
-            <button className="clear-cart-btn" onClick={clearCart}>Clear Cart</button>
+            <button
+              className="clear-cart-btn"
+              style={{ marginTop: "6px" }}
+              onClick={() => {
+                setCartOpen(false);
+                navigate("/cart");
+              }}
+            >
+              View Full Cart Details
+            </button>
           </div>
         )}
       </aside>

@@ -3,11 +3,15 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAppContext } from "../context/AppContext";
 
 export default function RegisterPage() {
-  const { notify } = useAppContext();
+  const { login } = useAppContext();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   useEffect(() => { document.title = "Create Account | Books By Kilo"; }, []);
-  const handleSubmit = (e) => { e.preventDefault(); notify("Account created! Welcome to Books By Kilo."); navigate("/"); };
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    login({ name: form.name.trim() || "Book Reader", email: form.email.trim() });
+    navigate("/");
+  };
 
   return (
     <div className="static-page">

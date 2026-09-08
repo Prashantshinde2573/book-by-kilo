@@ -3,11 +3,16 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAppContext } from "../context/AppContext";
 
 export default function LoginPage() {
-  const { notify } = useAppContext();
+  const { login } = useAppContext();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", password: "" });
   useEffect(() => { document.title = "Sign In | Books By Kilo"; }, []);
-  const handleSubmit = (e) => { e.preventDefault(); notify("Signed in successfully!"); navigate("/"); };
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const name = form.email.split("@")[0].replace(/[._]/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
+    login({ name: name || "Book Reader", email: form.email });
+    navigate("/");
+  };
 
   return (
     <div className="static-page">

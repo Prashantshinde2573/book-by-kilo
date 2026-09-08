@@ -3,7 +3,7 @@ import { Routes, Route, useLocation } from "react-router-dom";
 import { FiCheck } from "react-icons/fi";
 
 import { AppProvider, useAppContext } from "./context/AppContext";
-import { books, internetNewBooks, getNormalizedBook } from "./data/books";
+import { books, getNormalizedBook } from "./data/books";
 
 import Header from "./components/Header";
 import Footer from "./components/Footer";
@@ -16,6 +16,8 @@ import CategoryPage from "./pages/CategoryPage";
 import ProductPage from "./pages/ProductPage";
 import SearchPage from "./pages/SearchPage";
 import CartPage from "./pages/CartPage";
+import CheckoutPage from "./pages/CheckoutPage";
+import MyOrdersPage from "./pages/MyOrdersPage";
 import WishlistPage from "./pages/WishlistPage";
 import AboutPage from "./pages/AboutPage";
 import ContactPage from "./pages/ContactPage";
@@ -72,6 +74,9 @@ function InnerApp() {
           <Route path="/product/:id" element={<ProductPage allBooks={allBooks} />} />
           <Route path="/search" element={<SearchPage allBooks={allBooks} />} />
           <Route path="/cart" element={<CartPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/orders" element={<MyOrdersPage />} />
+          <Route path="/my-orders" element={<MyOrdersPage />} />
           <Route path="/wishlist" element={<WishlistPage allBooks={allBooks} />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />

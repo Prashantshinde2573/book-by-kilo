@@ -3,21 +3,26 @@ import { Link, useNavigate } from "react-router-dom";
 import { FiCheck, FiMinus, FiPlus, FiShoppingCart, FiTrash2 } from "react-icons/fi";
 import { getNormalizedBook, formatPrice } from "../data/books";
 import { useAppContext } from "../context/AppContext";
+import { formatEnvironmentalSavings } from "../utils/environmental";
 
 export default function CartPage() {
-  const { cart, updateCartQty, removeFromCart, clearCart, notify } = useAppContext();
+  const { cart, cartTotals, updateCartQty, removeFromCart, clearCart } = useAppContext();
   const navigate = useNavigate();
-  useEffect(() => { document.title = "Cart | Books By Kilo"; }, []);
 
-  const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const totalPrice = cart.reduce((sum, item) => {
-    const norm = getNormalizedBook(item.book || item);
-    return sum + norm.salePrice * item.quantity;
-  }, 0);
-  const totalWeight = cart.reduce((sum, item) => {
-    const norm = getNormalizedBook(item.book || item);
-    return sum + norm.weight * item.quantity;
-  }, 0);
+  useEffect(() => {
+    document.title = "Shopping Cart | Books By Kilo";
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+
+  const {
+    totalCount,
+    totalPrice,
+    totalMrp,
+    totalSavings,
+    savingsPercent,
+    totalWeight,
+    totalEcoSavings,
+  } = cartTotals;
 
   return (
     <div className="static-page">
@@ -41,20 +46,34 @@ export default function CartPage() {
               return (
                 <div className="cart-item-row cart-page-row" key={id}>
                   <img
-                    src={normBook.image} alt={normBook.title}
+                    src={normBook.image}
+                    alt={normBook.title}
                     className="cart-item-thumb cart-page-thumb"
                     onClick={() => navigate(`/product/${normBook.id}`)}
                     style={{ cursor: "pointer" }}
+                    onError={(e) => {
+                      e.currentTarget.src = "/brand/classic.webp";
+                    }}
                   />
                   <div className="cart-item-info">
-                    <strong className="cart-item-title" style={{ cursor: "pointer" }} onClick={() => navigate(`/product/${normBook.id}`)}>
+                    <strong
+                      className="cart-item-title"
+                      style={{ cursor: "pointer" }}
+                      onClick={() => navigate(`/product/${normBook.id}`)}
+                    >
                       {normBook.title}
                     </strong>
-                    <span className="cart-item-author">by {normBook.author}</span>
+                    <span className="cart-item-author">
+                      by {normBook.author} • <span className="checkout-binding-tag">{normBook.binding || "Paperback"}</span>
+                    </span>
                     <div className="cart-item-price-row">
                       <span className="cart-item-sale-price">{formatPrice(normBook.salePrice)}</span>
-                      {normBook.mrp > normBook.salePrice && <span className="cart-item-mrp">{formatPrice(normBook.mrp)}</span>}
-                      {normBook.discount > 0 && <span className="cart-item-discount-badge">{normBook.discount}% OFF</span>}
+                      {normBook.mrp > normBook.salePrice && (
+                        <span className="cart-item-mrp">{formatPrice(normBook.mrp)}</span>
+                      )}
+                      {normBook.discount > 0 && (
+                        <span className="cart-item-discount-badge">{normBook.discount}% OFF</span>
+                      )}
                     </div>
                   </div>
                   <div className="cart-item-ctrl">
@@ -76,29 +95,57 @@ export default function CartPage() {
           <div className="cart-page-summary">
             <h3>Order Summary</h3>
             <div className="cart-summary-line">
-              <span>Subtotal ({totalCount} items)</span>
-              <strong>{formatPrice(totalPrice)}</strong>
+              <span>Original MRP</span>
+              <span style={{ textDecoration: "line-through", color: "#9ca3af" }}>{formatPrice(totalMrp)}</span>
             </div>
             <div className="cart-summary-line">
-              <span>Total weight</span>
+              <span>Selling Price ({totalCount} items)</span>
+              <strong>{formatPrice(totalPrice)}</strong>
+            </div>
+
+            {totalSavings > 0 && (
+              <div className="cart-summary-line" style={{ color: "#16a34a", fontWeight: 700 }}>
+                <span>You Save</span>
+                <span>- {formatPrice(totalSavings)} ({savingsPercent}% OFF)</span>
+              </div>
+            )}
+
+            <div className="cart-summary-line">
+              <span>Total Book Weight</span>
               <span>{(totalWeight / 1000).toFixed(2)} kg</span>
             </div>
+
+            {/* Environmental Saving */}
+            <div className="cart-summary-line" style={{ background: "rgba(34, 197, 94, 0.08)", padding: "6px 10px", borderRadius: "6px", color: "#15803d", fontWeight: 600 }}>
+              <span>🌱 Eco Saving</span>
+              <span>{formatEnvironmentalSavings(totalEcoSavings)}</span>
+            </div>
+
             <div className="cart-summary-line">
               <span>Shipping</span>
               <span style={{ color: "#16a34a", fontWeight: 700 }}>FREE</span>
             </div>
+
             <div className="cart-summary-line total" style={{ borderTop: "2px solid #e5e7eb", paddingTop: "12px", marginTop: "8px" }}>
-              <span>Total</span>
+              <span>Total Amount</span>
               <strong style={{ color: "var(--soft-red)", fontSize: "22px" }}>{formatPrice(totalPrice)}</strong>
             </div>
-            <button className="cta checkout-btn" style={{ width: "100%", marginTop: "16px" }} onClick={() => notify("Redirecting to secure checkout...")}>
+
+            <button
+              className="cta checkout-btn"
+              style={{ width: "100%", marginTop: "16px" }}
+              onClick={() => navigate("/checkout")}
+            >
               Proceed to Checkout
             </button>
-            <button className="clear-cart-btn" style={{ width: "100%", marginTop: "8px" }} onClick={clearCart}>Clear Cart</button>
+            <button className="clear-cart-btn" style={{ width: "100%", marginTop: "8px" }} onClick={clearCart}>
+              Clear Cart
+            </button>
+
             <div className="pdp-guarantee-grid" style={{ marginTop: "20px" }}>
               <div><FiCheck /> 100% Authentic</div>
-              <div><FiCheck /> Easy Replacement</div>
-              <div><FiCheck /> Free Delivery</div>
+              <div><FiCheck /> Cash on Delivery Available</div>
+              <div><FiCheck /> Free Pan-India Delivery</div>
             </div>
           </div>
         </div>

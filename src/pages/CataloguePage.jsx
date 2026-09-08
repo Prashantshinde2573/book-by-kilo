@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { FiFilter } from "react-icons/fi";
+import { FiFilter, FiX } from "react-icons/fi";
 import BookCard from "../components/BookCard";
 import FilterSidebar, {
   normalizeCategory,
+  normalizeBinding,
   normalizeCollection,
   categoryOptions,
+  bindingOptions,
   languageOptions,
   collectionOptions,
   authorOptions,
@@ -25,6 +27,10 @@ export default function CataloguePage({ allBooks = [], defaultCategory, defaultL
   // Category normalization
   const rawCatParam = searchParams.get("category") || searchParams.get("genre") || defaultCategory || "all";
   const catParam = normalizeCategory(rawCatParam);
+
+  // Binding normalization
+  const rawBindingParam = searchParams.get("binding") || "all";
+  const bindingParam = normalizeBinding(rawBindingParam);
 
   // Language normalization
   const rawLangParam = searchParams.get("language") || defaultLanguage || "all";
@@ -50,6 +56,16 @@ export default function CataloguePage({ allBooks = [], defaultCategory, defaultL
       const next = new URLSearchParams(p);
       if (v === "match") next.delete("sort");
       else next.set("sort", v);
+      return next;
+    });
+    setPage(1);
+  };
+
+  const setBindingFilter = (v) => {
+    setSearchParams((p) => {
+      const next = new URLSearchParams(p);
+      if (v === "all") next.delete("binding");
+      else next.set("binding", v);
       return next;
     });
     setPage(1);
@@ -126,12 +142,14 @@ export default function CataloguePage({ allBooks = [], defaultCategory, defaultL
   };
 
   const currentCategoryLabel = categoryOptions.find((g) => g.value === catParam)?.label;
+  const currentBindingLabel = bindingOptions.find((b) => b.value === bindingParam)?.label;
   const currentLanguageLabel = languageOptions.find((l) => l.value.toLowerCase() === languageParam)?.label;
   const currentCollectionLabel = collectionOptions.find((c) => c.value === collectionParam)?.label;
   const currentPriceLabel = priceLimitOptions.find((p) => p.value === priceParam)?.label;
 
   const activeTitle =
     languageParam !== "all" && currentLanguageLabel ? `${currentLanguageLabel} Books` :
+    bindingParam !== "all" && currentBindingLabel ? `${currentBindingLabel} Books` :
     catParam !== "all" && currentCategoryLabel ? currentCategoryLabel :
     collectionParam !== "all" && currentCollectionLabel ? currentCollectionLabel :
     authorParam !== "all" ? `Books by ${authorParam}` :
@@ -139,6 +157,7 @@ export default function CataloguePage({ allBooks = [], defaultCategory, defaultL
     "All Books Catalogue";
 
   const activeKicker =
+    bindingParam !== "all" ? "BINDING COLLECTION" :
     languageParam !== "all" ? "LANGUAGE COLLECTION" :
     catParam !== "all" ? "GENRE COLLECTION" :
     collectionParam !== "all" ? "CURATED COLLECTION" :
@@ -147,7 +166,9 @@ export default function CataloguePage({ allBooks = [], defaultCategory, defaultL
     "COMPLETE CATALOGUE";
 
   const activeDescription =
-    languageParam !== "all" && currentLanguageLabel
+    bindingParam !== "all" && currentBindingLabel
+      ? `Browse our quality-checked selection of ${currentBindingLabel} editions.`
+      : languageParam !== "all" && currentLanguageLabel
       ? `Browse our authentic selection of quality-checked ${currentLanguageLabel} books.`
       : catParam !== "all" && currentCategoryLabel
       ? `Explore our curated selection of quality-checked ${currentCategoryLabel}.`
@@ -165,7 +186,24 @@ export default function CataloguePage({ allBooks = [], defaultCategory, defaultL
 
   const filtered = useMemo(() => {
     const result = allBooks.filter((b) => {
-      // 1. Language filter
+      // 1. Binding filter
+      let bindingMatch = true;
+      if (bindingParam !== "all") {
+        const bookBinding = String(b.binding || "").toLowerCase();
+        if (bindingParam === "paperback") {
+          bindingMatch = bookBinding.includes("paperback");
+        } else if (bindingParam === "hardcover") {
+          bindingMatch = bookBinding.includes("hardcover");
+        } else if (bindingParam === "boardbook") {
+          bindingMatch = bookBinding.includes("board");
+        } else if (bindingParam === "coffee-table") {
+          bindingMatch = bookBinding.includes("coffee") || (b.categories || []).includes("coffee-table-books");
+        } else {
+          bindingMatch = bookBinding.includes(bindingParam);
+        }
+      }
+
+      // 2. Language filter
       let langMatch = true;
       if (languageParam !== "all") {
         langMatch =
@@ -174,7 +212,7 @@ export default function CataloguePage({ allBooks = [], defaultCategory, defaultL
           ) || String(b.language || "").toLowerCase() === languageParam;
       }
 
-      // 2. Category filter
+      // 3. Category filter
       let catMatch = true;
       if (catParam !== "all") {
         const bookGenre = String(b.genre || "").toLowerCase();
@@ -250,7 +288,7 @@ export default function CataloguePage({ allBooks = [], defaultCategory, defaultL
         }
       }
 
-      // 3. Collection filter
+      // 4. Collection filter
       let collectionMatch = true;
       if (collectionParam !== "all") {
         const bookPrice = b.salePrice ?? b.price ?? 0;
@@ -280,13 +318,13 @@ export default function CataloguePage({ allBooks = [], defaultCategory, defaultL
         }
       }
 
-      // 4. Author filter
+      // 5. Author filter
       let authorMatch = true;
       if (authorParam !== "all") {
         authorMatch = String(b.author || "").toLowerCase().includes(authorParam.toLowerCase());
       }
 
-      // 5. Price Limit filter
+      // 6. Price Limit filter
       let priceMatch = true;
       if (priceParam !== "all") {
         const p = b.salePrice ?? b.price ?? 0;
@@ -296,7 +334,7 @@ export default function CataloguePage({ allBooks = [], defaultCategory, defaultL
         else if (priceParam === "500-above" || priceParam === "premium" || priceParam === "new") priceMatch = p >= 500;
       }
 
-      return langMatch && catMatch && collectionMatch && authorMatch && priceMatch;
+      return bindingMatch && langMatch && catMatch && collectionMatch && authorMatch && priceMatch;
     });
 
     return [...result].sort((a, b) =>
@@ -304,12 +342,13 @@ export default function CataloguePage({ allBooks = [], defaultCategory, defaultL
       sortParam === "price-high" ? (b.salePrice ?? b.price) - (a.salePrice ?? a.price) :
       b.match - a.match
     );
-  }, [allBooks, languageParam, catParam, collectionParam, authorParam, priceParam, sortParam]);
+  }, [allBooks, bindingParam, languageParam, catParam, collectionParam, authorParam, priceParam, sortParam]);
 
   const paginated = filtered.slice(0, page * PAGE_SIZE);
   const hasMore = paginated.length < filtered.length;
 
   const hasAnyFilter =
+    bindingParam !== "all" ||
     languageParam !== "all" ||
     catParam !== "all" ||
     collectionParam !== "all" ||
@@ -330,6 +369,8 @@ export default function CataloguePage({ allBooks = [], defaultCategory, defaultL
         <FilterSidebar
           categoryFilter={catParam}
           setCategoryFilter={setCategoryFilter}
+          bindingFilter={bindingParam}
+          setBindingFilter={setBindingFilter}
           languageFilter={languageParam}
           setLanguageFilter={setLanguageFilter}
           collectionFilter={collectionParam}
@@ -348,6 +389,94 @@ export default function CataloguePage({ allBooks = [], defaultCategory, defaultL
 
         {/* Main Content Area */}
         <div className="catalogue-main">
+          {/* Active Filter Chips Bar (Individual Filter Removal) */}
+          {hasAnyFilter && (
+            <div className="active-filters-bar" aria-label="Applied filters">
+              <span className="active-filters-label">Applied Filters:</span>
+              <div className="active-filter-chips">
+                {bindingParam !== "all" && (
+                  <button
+                    type="button"
+                    className="filter-chip"
+                    onClick={() => setBindingFilter("all")}
+                    title="Remove binding filter"
+                  >
+                    <span>Binding: <strong>{currentBindingLabel || bindingParam}</strong></span>
+                    <FiX className="chip-remove" />
+                  </button>
+                )}
+
+                {languageParam !== "all" && (
+                  <button
+                    type="button"
+                    className="filter-chip"
+                    onClick={() => setLanguageFilter("all")}
+                    title="Remove language filter"
+                  >
+                    <span>Language: <strong>{currentLanguageLabel || languageParam}</strong></span>
+                    <FiX className="chip-remove" />
+                  </button>
+                )}
+
+                {catParam !== "all" && (
+                  <button
+                    type="button"
+                    className="filter-chip"
+                    onClick={() => setCategoryFilter("all")}
+                    title="Remove category filter"
+                  >
+                    <span>Category: <strong>{currentCategoryLabel || catParam}</strong></span>
+                    <FiX className="chip-remove" />
+                  </button>
+                )}
+
+                {collectionParam !== "all" && (
+                  <button
+                    type="button"
+                    className="filter-chip"
+                    onClick={() => setCollectionFilter("all")}
+                    title="Remove collection filter"
+                  >
+                    <span>Collection: <strong>{currentCollectionLabel || collectionParam}</strong></span>
+                    <FiX className="chip-remove" />
+                  </button>
+                )}
+
+                {authorParam !== "all" && (
+                  <button
+                    type="button"
+                    className="filter-chip"
+                    onClick={() => setAuthorFilter("all")}
+                    title="Remove author filter"
+                  >
+                    <span>Author: <strong>{authorParam}</strong></span>
+                    <FiX className="chip-remove" />
+                  </button>
+                )}
+
+                {priceParam !== "all" && (
+                  <button
+                    type="button"
+                    className="filter-chip"
+                    onClick={() => setPriceFilter("all")}
+                    title="Remove price filter"
+                  >
+                    <span>Price: <strong>{currentPriceLabel || priceParam}</strong></span>
+                    <FiX className="chip-remove" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="clear-all-chip-btn"
+                  onClick={handleClearAllFilters}
+                >
+                  Clear All
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Toolbar: [ Filters ] | Showing X of XXXX books | Sort by: [ Recommended ▼ ] */}
           <div className="catalogue-toolbar">
             <button
