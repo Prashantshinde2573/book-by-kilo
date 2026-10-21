@@ -6,6 +6,7 @@ import {
 } from "react-icons/fi";
 import { FaFire } from "react-icons/fa";
 import { useAppContext } from "../context/AppContext";
+import TopTicker from "./TopTicker";
 
 const megaCategories = [
   { title: "Top 10 Books", image: "/books/pokemon.jpg", path: "/collection/bestsellers" },
@@ -29,9 +30,30 @@ export default function Header() {
   const [mobileCatOpen, setMobileCatOpen] = useState(false);
   const [searchVal, setSearchVal] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const megaTimerRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Smooth scroll listener to collapse ticker when scrolled down from top
+  useEffect(() => {
+    let ticking = false;
+    const handleScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const currentScroll = window.scrollY || document.documentElement.scrollTop;
+          setIsScrolled(currentScroll > 20);
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll(); // Initial check
+
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   useEffect(() => {
     if (menuOpen) document.body.style.overflow = "hidden";
@@ -71,191 +93,194 @@ export default function Header() {
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + "/");
 
   return (
-    <header className="topbar">
-      <Link to="/" className="brand text-brand" aria-label="Books by Kilo home">
-        <img src="/brand/logo.png" alt="Books by Kilo" className="site-logo-img" />
-      </Link>
-
-      <button
-        className="mobile-menu"
-        onClick={() => setMenuOpen(!menuOpen)}
-        aria-label={menuOpen ? "Close menu" : "Open menu"}
-      >
-        {menuOpen ? <FiX /> : <FiMenu />}
-      </button>
-
-      <nav className={menuOpen ? "open" : ""}>
-        {/* Mobile-only Search Bar at top of drawer */}
-        <div className="mobile-nav-search">
-          <FiSearch className="mobile-search-icon" />
-          <input
-            type="search"
-            value={searchVal}
-            onChange={(e) => setSearchVal(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSearch(e)}
-            placeholder="Search title, author, genre..."
-            aria-label="Search mobile"
-          />
-          <button type="button" className="mobile-search-submit" onClick={handleSearch}>
-            Go
-          </button>
-        </div>
-
-        <Link to="/" className={location.pathname === "/" ? "active" : ""} onClick={() => setMenuOpen(false)}>
-          Home
+    <div className={`site-header-fixed ${isScrolled ? "is-scrolled" : ""}`}>
+      <TopTicker isScrolled={isScrolled} />
+      <header className="topbar">
+        <Link to="/" className="brand text-brand" aria-label="Books by Kilo home">
+          <img src="/brand/logo.png" alt="Books by Kilo" className="site-logo-img" />
         </Link>
 
-        <Link to="/catalogue" className={isActive("/catalogue") ? "active" : ""} onClick={() => setMenuOpen(false)}>
-          All Books
-        </Link>
-
-        {/* Desktop Mega Dropdown item */}
-        <div className="mega-nav-item" onMouseEnter={handleMegaEnter} onMouseLeave={handleMegaLeave}>
-          {!menuOpen && (
-            <Link
-              to="/catalogue"
-              className={`mega-trigger desktop-only-trigger ${isActive("/category") || megaOpen ? "active" : ""}`}
-              onClick={(e) => { e.preventDefault(); navigate("/catalogue"); setMenuOpen(false); }}
-            >
-              Categories <FiChevronDown className="mega-caret" />
-            </Link>
-          )}
-
-          {/* Mobile Accordion Toggle Button */}
-          <button
-            type="button"
-            className="mobile-cat-toggle"
-            onClick={() => setMobileCatOpen(!mobileCatOpen)}
-          >
-            <span>Categories</span>
-            <FiChevronDown className={`mega-caret ${mobileCatOpen ? "rotate" : ""}`} />
-          </button>
-
-          {/* Desktop Mega Dropdown Menu (Screenshot 2 Reference Layout) */}
-          {megaOpen && (
-            <div className="mega-dropdown" onMouseEnter={handleMegaEnter} onMouseLeave={handleMegaLeave}>
-              <div className="mega-dropdown-inner">
-                <div className="mega-nav-grid">
-                  {megaCategories.map((cat) => (
-                    <Link
-                      key={cat.title}
-                      to={cat.path}
-                      className="mega-nav-item-link"
-                      onClick={() => setMegaOpen(false)}
-                    >
-                      <div className="mega-item-thumb-wrap">
-                        <img
-                          className="mega-item-thumb"
-                          src={cat.image}
-                          alt={cat.title}
-                          onError={(e) => {
-                            e.currentTarget.src = "/brand/classic.webp";
-                          }}
-                        />
-                      </div>
-                      <span className="mega-item-name">{cat.title}</span>
-                      <FiArrowRight className="mega-item-arrow" />
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Mobile Accordion Expanded List */}
-          {mobileCatOpen && (
-            <div className="mobile-categories-drawer-list">
-              {megaCategories.map((cat) => (
-                <Link
-                  key={cat.title}
-                  to={cat.path}
-                  className="mobile-cat-link"
-                  onClick={() => { setMenuOpen(false); setMobileCatOpen(false); }}
-                >
-                  <span>{cat.title}</span>
-                  <FiChevronRight size={14} />
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <Link to="/collection/new-arrivals" onClick={() => setMenuOpen(false)}>
-          New Arrivals
-        </Link>
-        <Link to="/collection/bestsellers" onClick={() => setMenuOpen(false)}>
-          Bestsellers
-        </Link>
-        <Link to="/bulk-purchase" className={isActive("/bulk-purchase") ? "active" : ""} onClick={() => setMenuOpen(false)}>
-          Bulk Books
-        </Link>
-        <Link to="/surprise-stack" className={isActive("/surprise-stack") ? "active" : ""} onClick={() => setMenuOpen(false)}>
-          Surprise Stack
-        </Link>
-
-        {/* Mobile Drawer Footer Actions */}
-        <div className="mobile-nav-footer">
-          <Link to="/orders" className="mobile-footer-link" onClick={() => setMenuOpen(false)}>
-            <FiBook style={{ marginRight: "8px" }} /> My Orders
-          </Link>
-          <Link to="/wishlist" className="mobile-footer-link" onClick={() => setMenuOpen(false)}>
-            <FiHeart style={{ marginRight: "8px" }} /> My Wishlist ({list.length})
-          </Link>
-          <Link to="/cart" className="mobile-footer-link" onClick={() => setMenuOpen(false)}>
-            <FiShoppingCart style={{ marginRight: "8px" }} /> View Cart ({cartCount})
-          </Link>
-        </div>
-      </nav>
-
-      <div className="header-actions">
-        <form className="search-field-pill desktop-search" onSubmit={handleSearch}>
-          <span className="search-icon-inside"><FiSearch /></span>
-          <input
-            type="search"
-            value={searchVal}
-            onChange={(e) => setSearchVal(e.target.value)}
-            placeholder="Search title, author..."
-            aria-label="Search title, author"
-          />
-        </form>
-
-        <button className="cart-btn-trigger" onClick={() => setCartOpen(true)} aria-label="Open shopping cart">
-          <FiShoppingCart />
-          <span className="cart-label-text">Cart</span>
-          {cartCount > 0 && <b className="cart-count-pill">{cartCount}</b>}
+        <button
+          className="mobile-menu"
+          onClick={() => setMenuOpen(!menuOpen)}
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+        >
+          {menuOpen ? <FiX /> : <FiMenu />}
         </button>
 
-        <div style={{ position: "relative" }}>
-          <button className="account-button" onClick={() => setProfileOpen(!profileOpen)} aria-label="User account">
-            <FiUser />
-          </button>
-          {profileOpen && (
-            <div className="profile-dropdown">
-              <div className="profile-user-info">
-                <strong>{user?.name || "Guest Reader"}</strong>
-                <small>{user?.email || "reader@booksbykilo.in"}</small>
+        <nav className={menuOpen ? "open" : ""}>
+          {/* Mobile-only Search Bar at top of drawer */}
+          <div className="mobile-nav-search">
+            <FiSearch className="mobile-search-icon" />
+            <input
+              type="search"
+              value={searchVal}
+              onChange={(e) => setSearchVal(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleSearch(e)}
+              placeholder="Search title, author, genre..."
+              aria-label="Search mobile"
+            />
+            <button type="button" className="mobile-search-submit" onClick={handleSearch}>
+              Go
+            </button>
+          </div>
+
+          <Link to="/" className={location.pathname === "/" ? "active" : ""} onClick={() => setMenuOpen(false)}>
+            Home
+          </Link>
+
+          <Link to="/catalogue" className={isActive("/catalogue") ? "active" : ""} onClick={() => setMenuOpen(false)}>
+            All Books
+          </Link>
+
+          {/* Desktop Mega Dropdown item */}
+          <div className="mega-nav-item" onMouseEnter={handleMegaEnter} onMouseLeave={handleMegaLeave}>
+            {!menuOpen && (
+              <Link
+                to="/catalogue"
+                className={`mega-trigger desktop-only-trigger ${isActive("/category") || megaOpen ? "active" : ""}`}
+                onClick={(e) => { e.preventDefault(); navigate("/catalogue"); setMenuOpen(false); }}
+              >
+                Categories <FiChevronDown className="mega-caret" />
+              </Link>
+            )}
+
+            {/* Mobile Accordion Toggle Button */}
+            <button
+              type="button"
+              className="mobile-cat-toggle"
+              onClick={() => setMobileCatOpen(!mobileCatOpen)}
+            >
+              <span>Categories</span>
+              <FiChevronDown className={`mega-caret ${mobileCatOpen ? "rotate" : ""}`} />
+            </button>
+
+            {/* Desktop Mega Dropdown Menu (Screenshot 2 Reference Layout) */}
+            {megaOpen && (
+              <div className="mega-dropdown" onMouseEnter={handleMegaEnter} onMouseLeave={handleMegaLeave}>
+                <div className="mega-dropdown-inner">
+                  <div className="mega-nav-grid">
+                    {megaCategories.map((cat) => (
+                      <Link
+                        key={cat.title}
+                        to={cat.path}
+                        className="mega-nav-item-link"
+                        onClick={() => setMegaOpen(false)}
+                      >
+                        <div className="mega-item-thumb-wrap">
+                          <img
+                            className="mega-item-thumb"
+                            src={cat.image}
+                            alt={cat.title}
+                            onError={(e) => {
+                              e.currentTarget.src = "/brand/classic.webp";
+                            }}
+                          />
+                        </div>
+                        <span className="mega-item-name">{cat.title}</span>
+                        <FiArrowRight className="mega-item-arrow" />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
               </div>
-              <hr />
-              <button onClick={() => { navigate("/orders"); setProfileOpen(false); }}>My Orders</button>
-              <button onClick={() => { navigate("/wishlist"); setProfileOpen(false); }}>My Wishlist ({list.length})</button>
-              <button onClick={() => { navigate("/cart"); setProfileOpen(false); }}>My Cart</button>
-              {user ? (
-                <button
-                  className="signout-btn"
-                  onClick={() => {
-                    logout();
-                    setProfileOpen(false);
-                  }}
-                >
-                  Sign Out
-                </button>
-              ) : (
-                <button onClick={() => { navigate("/login"); setProfileOpen(false); }}>Sign In</button>
-              )}
-            </div>
-          )}
+            )}
+
+            {/* Mobile Accordion Expanded List */}
+            {mobileCatOpen && (
+              <div className="mobile-categories-drawer-list">
+                {megaCategories.map((cat) => (
+                  <Link
+                    key={cat.title}
+                    to={cat.path}
+                    className="mobile-cat-link"
+                    onClick={() => { setMenuOpen(false); setMobileCatOpen(false); }}
+                  >
+                    <span>{cat.title}</span>
+                    <FiChevronRight size={14} />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <Link to="/collection/new-arrivals" onClick={() => setMenuOpen(false)}>
+            New Arrivals
+          </Link>
+          <Link to="/collection/bestsellers" onClick={() => setMenuOpen(false)}>
+            Bestsellers
+          </Link>
+          <Link to="/bulk-purchase" className={isActive("/bulk-purchase") ? "active" : ""} onClick={() => setMenuOpen(false)}>
+            Bulk Books
+          </Link>
+          <Link to="/surprise-stack" className={isActive("/surprise-stack") ? "active" : ""} onClick={() => setMenuOpen(false)}>
+            Surprise Stack
+          </Link>
+
+          {/* Mobile Drawer Footer Actions */}
+          <div className="mobile-nav-footer">
+            <Link to="/orders" className="mobile-footer-link" onClick={() => setMenuOpen(false)}>
+              <FiBook style={{ marginRight: "8px" }} /> My Orders
+            </Link>
+            <Link to="/wishlist" className="mobile-footer-link" onClick={() => setMenuOpen(false)}>
+              <FiHeart style={{ marginRight: "8px" }} /> My Wishlist ({list.length})
+            </Link>
+            <Link to="/cart" className="mobile-footer-link" onClick={() => setMenuOpen(false)}>
+              <FiShoppingCart style={{ marginRight: "8px" }} /> View Cart ({cartCount})
+            </Link>
+          </div>
+        </nav>
+
+        <div className="header-actions">
+          <form className="search-field-pill desktop-search" onSubmit={handleSearch}>
+            <span className="search-icon-inside"><FiSearch /></span>
+            <input
+              type="search"
+              value={searchVal}
+              onChange={(e) => setSearchVal(e.target.value)}
+              placeholder="Search title, author..."
+              aria-label="Search title, author"
+            />
+          </form>
+
+          <button className="cart-btn-trigger" onClick={() => setCartOpen(true)} aria-label="Open shopping cart">
+            <FiShoppingCart />
+            <span className="cart-label-text">Cart</span>
+            {cartCount > 0 && <b className="cart-count-pill">{cartCount}</b>}
+          </button>
+
+          <div style={{ position: "relative" }}>
+            <button className="account-button" onClick={() => setProfileOpen(!profileOpen)} aria-label="User account">
+              <FiUser />
+            </button>
+            {profileOpen && (
+              <div className="profile-dropdown">
+                <div className="profile-user-info">
+                  <strong>{user?.name || "Guest Reader"}</strong>
+                  <small>{user?.email || "reader@booksbykilo.in"}</small>
+                </div>
+                <hr />
+                <button onClick={() => { navigate("/orders"); setProfileOpen(false); }}>My Orders</button>
+                <button onClick={() => { navigate("/wishlist"); setProfileOpen(false); }}>My Wishlist ({list.length})</button>
+                <button onClick={() => { navigate("/cart"); setProfileOpen(false); }}>My Cart</button>
+                {user ? (
+                  <button
+                    className="signout-btn"
+                    onClick={() => {
+                      logout();
+                      setProfileOpen(false);
+                    }}
+                  >
+                    Sign Out
+                  </button>
+                ) : (
+                  <button onClick={() => { navigate("/login"); setProfileOpen(false); }}>Sign In</button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+    </div>
   );
 }

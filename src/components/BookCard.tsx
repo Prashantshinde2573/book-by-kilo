@@ -1,10 +1,15 @@
-import { useState } from "react";
+import { useState, MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiCheck, FiShoppingCart } from "react-icons/fi";
 import { getNormalizedBook, formatPrice } from "../data/books";
 import { useAppContext } from "../context/AppContext";
 
-export default function BookCard({ book, rank }) {
+export interface BookCardProps {
+  book: any;
+  rank?: number | string;
+}
+
+export default function BookCard({ book, rank }: BookCardProps) {
   const navigate = useNavigate();
   const { addCart } = useAppContext();
   const [added, setAdded] = useState(false);
@@ -12,9 +17,15 @@ export default function BookCard({ book, rank }) {
 
   if (!normBook) return null;
 
-  const openBook = () => navigate(`/product/${normBook.id}`);
+  const openBook = () => {
+    if (normBook.slug) {
+      navigate(`/books/${normBook.slug}`);
+    } else {
+      navigate(`/product/${normBook.id}`);
+    }
+  };
 
-  const handleAddToCart = (e) => {
+  const handleAddToCart = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     if (added) return;
     addCart(normBook);

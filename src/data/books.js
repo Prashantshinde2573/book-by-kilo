@@ -1,91 +1,12 @@
-// ─── Real Books by Kilo Complete Dataset (Imported via optimized JSON) ─────────────
-import rawBooks from "./books.json";
-import { getBookEnvironmentalSavingKg } from "../utils/environmental";
+// ─── Real Books by Kilo Complete Dataset ─────────────────────────────────────
+import sampleBooks from "./sampleBooks.json";
+import { normalizeBook, normalizeBindingName as normBinding } from "../features/catalogue/api";
+import { formatPrice as fmtPrice } from "../features/pricing/pricing-service";
 
-export const formatPrice = (price) => {
-  if (price === undefined || price === null || isNaN(price)) return "₹0";
-  return `₹${Number(price).toLocaleString("en-IN")}`;
-};
+export const formatPrice = fmtPrice;
+export const normalizeBindingName = normBinding;
+export const getNormalizedBook = (book) => (book ? normalizeBook(book) : null);
 
-export function normalizeBindingName(rawBinding) {
-  if (!rawBinding) return "Paperback";
-  const clean = String(rawBinding)
-    .replace(/&quot;/g, "")
-    .replace(/["']/g, "")
-    .trim();
-  const lower = clean.toLowerCase();
-  if (lower.includes("paperback")) return "Paperback";
-  if (lower.includes("hardcover")) return "Hardcover";
-  if (lower.includes("board")) return "Boardbook";
-  if (lower.includes("coffee")) return "Coffee Table";
-  if (lower.includes("sound")) return "Soundbook";
-  if (lower.includes("flap")) return "Flap Book";
-  return clean || "Paperback";
-}
-
-export function getNormalizedBook(book) {
-  if (!book) return null;
-  const weight = Number(book.weight) || 300;
-  const ratePerKg = Number(book.ratePerKg) || (
-    book.tier === "Premium" || book.tier === "New" || book.categories?.includes("new-books") ? 499 :
-    book.tier === "Classic" || book.categories?.includes("classic") ? 399 :
-    (book.price && book.price > 150 ? book.price : 299)
-  );
-
-  let salePrice = book.salePrice !== undefined && book.salePrice !== null && !isNaN(book.salePrice)
-    ? Number(book.salePrice)
-    : Math.max(29, Math.round((weight / 1000) * ratePerKg));
-
-  let mrp = book.mrp !== undefined && book.mrp !== null && !isNaN(book.mrp)
-    ? Number(book.mrp)
-    : (book.originalPrice && !isNaN(book.originalPrice)
-        ? Number(book.originalPrice)
-        : Math.max(Math.round((salePrice * 2.5) / 10) * 10, salePrice + 150));
-
-  if (mrp <= salePrice) mrp = Math.round(salePrice * 2.2);
-  const discount = mrp > salePrice ? Math.round(((mrp - salePrice) / mrp) * 100) : 0;
-
-  const text = (String(book.title || "") + " " + String(book.author || "") + " " + String(book.genre || "") + " " + (book.categories || []).join(" ")).toLowerCase();
-  
-  let langs = ["English"];
-  if (text.includes("gandhi")) {
-    langs = ["Hindi", "Gujarati", "English"];
-  } else if (text.includes("narayan") || text.includes("ramayana")) {
-    langs = ["Tamil", "Hindi", "English"];
-  } else if (text.includes("murti") || text.includes("murty") || text.includes("mahabharata")) {
-    langs = ["Marathi", "Kannada", "Hindi", "English"];
-  } else if (text.includes("ruskin") || text.includes("bond") || text.includes("tagore")) {
-    langs = ["Hindi", "Bengali", "English"];
-  } else if (text.includes("narayana murthy")) {
-    langs = ["Marathi", "Kannada", "English"];
-  } else if (text.includes("alpen") || text.includes("karfeld")) {
-    langs = ["German", "English"];
-  }
-
-  const primaryLang = book.language || langs[0];
-  const binding = normalizeBindingName(book.binding);
-  const environmentalSavingKg = getBookEnvironmentalSavingKg({ ...book, weight });
-
-  return {
-    ...book,
-    id: book.id || String(Math.random()),
-    title: book.title || "Untitled Book",
-    author: book.author || "Unknown Author",
-    image: book.image || "https://www.booksbykilo.in/media/staticimages/logo_t_5k.png",
-    weight,
-    weightUnit: book.weightUnit || "gm",
-    ratePerKg,
-    salePrice,
-    mrp,
-    discount,
-    binding,
-    environmentalSavingKg,
-    tier: book.tier || (ratePerKg >= 499 ? "Premium" : ratePerKg >= 399 ? "Classic" : "Standard"),
-    language: primaryLang,
-    languages: book.languages || langs,
-    match: book.match || 90,
-  };
-}
 
 export const categorySlugMap = {
   "children": "children-books",
@@ -164,7 +85,7 @@ export function getPageMetadata(page) {
 }
 
 // ─── All Real Books from Books By Kilo (Official Covers & Data) ───────────────
-export const books = rawBooks;
+export const books = sampleBooks;
 
 export const collections = [
   { title: "Brand New Books", subtitle: "Direct from publishers (Up to 80% off)", route: "brand-new-books", image: "/brand/new-books.webp" },

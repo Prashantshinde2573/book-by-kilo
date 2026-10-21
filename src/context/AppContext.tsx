@@ -1,8 +1,42 @@
-import { createContext, useContext, useState, useMemo, useCallback, useEffect } from "react";
-import { getNormalizedBook, formatPrice } from "../data/books";
+import React, { createContext, useContext, useState, useMemo, useCallback, useEffect, ReactNode } from "react";
+import { books, getNormalizedBook, formatPrice } from "../data/books";
 import { calculateTotalEnvironmentalSavings } from "../utils/environmental";
+import { Book } from "../types/book";
+import { CartItem, CartTotals } from "../types/cart";
+import { Order } from "../types/order";
+import { User } from "../types/user";
 
-const AppContext = createContext(null);
+export interface AppContextType {
+  cart: CartItem[];
+  list: (string | number)[];
+  user: User | null;
+  orders: Order[];
+  toast: string;
+  cartOpen: boolean;
+  cartCount: number;
+  cartTotals: {
+    totalCount: number;
+    totalPrice: number;
+    totalMrp: number;
+    totalSavings: number;
+    savingsPercent: number;
+    totalWeight: number;
+    totalEcoSavings: number;
+  };
+  setCartOpen: (open: boolean) => void;
+  notify: (message: string) => void;
+  addCart: (rawBook: any) => void;
+  updateCartQty: (bookId: string | number, delta: number) => void;
+  removeFromCart: (bookId: string | number) => void;
+  clearCart: () => void;
+  toggleList: (book: any) => void;
+  login: (userData: any) => void;
+  logout: () => void;
+  placeOrder: (orderData: any) => Order;
+  getOrderById: (orderId: string | number) => Order | undefined;
+}
+
+const AppContext = createContext<AppContextType | null>(null);
 
 const STORAGE_KEYS = {
   CART: "bbk_cart",
@@ -11,9 +45,9 @@ const STORAGE_KEYS = {
   ORDERS: "bbk_orders",
 };
 
-export function AppProvider({ children }) {
+export function AppProvider({ children }: { children: ReactNode }) {
   // ── Cart State ──
-  const [cart, setCart] = useState(() => {
+  const [cart, setCart] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.CART);
       if (saved) {
@@ -23,8 +57,8 @@ export function AppProvider({ children }) {
       // Default demo cart items so Checkout & Cart pages are immediately populated and viewable
       if (books && books.length >= 2) {
         return [
-          { id: books[0].id, book: books[0], quantity: 2 },
-          { id: books[1].id, book: books[1], quantity: 1 },
+          { id: String(books[0].id), book: books[0] as any, quantity: 2 },
+          { id: String(books[1].id), book: books[1] as any, quantity: 1 },
         ];
       }
       return [];
@@ -34,7 +68,7 @@ export function AppProvider({ children }) {
   });
 
   // ── Wishlist State ──
-  const [list, setList] = useState(() => {
+  const [list, setList] = useState<(string | number)[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.LIST);
       return saved ? JSON.parse(saved) : [2, 10, 15];
@@ -44,7 +78,7 @@ export function AppProvider({ children }) {
   });
 
   // ── User Authentication State ──
-  const [user, setUser] = useState(() => {
+  const [user, setUser] = useState<User | null>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.USER);
       return saved ? JSON.parse(saved) : { name: "Guest Reader", email: "reader@booksbykilo.in" };
@@ -54,7 +88,7 @@ export function AppProvider({ children }) {
   });
 
   // ── Orders State ──
-  const [orders, setOrders] = useState(() => {
+  const [orders, setOrders] = useState<Order[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.ORDERS);
       return saved ? JSON.parse(saved) : [];
@@ -100,13 +134,13 @@ export function AppProvider({ children }) {
     }
   }, [orders]);
 
-  const notify = useCallback((message) => {
+  const notify = useCallback((message: string) => {
     setToast(message);
     window.setTimeout(() => setToast(""), 2200);
   }, []);
 
   // ── Cart Operations ──
-  const addCart = useCallback((rawBook) => {
+  const addCart = useCallback((rawBook: any) => {
     const normBook = getNormalizedBook(rawBook);
     if (!normBook) return;
     setCart((items) => {
@@ -118,12 +152,12 @@ export function AppProvider({ children }) {
             : item
         );
       }
-      return [...items, { id: normBook.id, book: normBook, quantity: 1 }];
+      return [...items, { id: String(normBook.id), book: normBook, quantity: 1 }];
     });
     notify(`Added "${normBook.title}" (${formatPrice(normBook.salePrice)}) to cart`);
   }, [notify]);
 
-  const updateCartQty = useCallback((bookId, delta) => {
+  const updateCartQty = useCallback((bookId: string | number, delta: number) => {
     setCart((items) =>
       items
         .map((item) => {
@@ -133,11 +167,11 @@ export function AppProvider({ children }) {
           }
           return item;
         })
-        .filter(Boolean)
+        .filter((item): item is CartItem => item !== null)
     );
   }, []);
 
-  const removeFromCart = useCallback((bookId) => {
+  const removeFromCart = useCallback((bookId: string | number) => {
     setCart((items) => items.filter((item) => String(item.id) !== String(bookId)));
     notify("Item removed from cart");
   }, [notify]);
@@ -146,7 +180,7 @@ export function AppProvider({ children }) {
     setCart([]);
   }, []);
 
-  const toggleList = useCallback((book) => {
+  const toggleList = useCallback((book: any) => {
     const normBook = getNormalizedBook(book);
     if (!normBook) return;
     setList((items) =>
@@ -157,7 +191,7 @@ export function AppProvider({ children }) {
   }, []);
 
   // ── Auth Operations ──
-  const login = useCallback((userData) => {
+  const login = useCallback((userData: any) => {
     setUser(userData);
     notify(`Welcome back, ${userData.name || "Reader"}!`);
   }, [notify]);
@@ -168,8 +202,8 @@ export function AppProvider({ children }) {
   }, [notify]);
 
   // ── Order Operations ──
-  const placeOrder = useCallback((orderData) => {
-    const newOrder = {
+  const placeOrder = useCallback((orderData: any): Order => {
+    const newOrder: Order = {
       ...orderData,
       id: orderData.id || `BBK-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`,
       date: orderData.date || new Date().toISOString(),
@@ -187,7 +221,7 @@ export function AppProvider({ children }) {
     return newOrder;
   }, [clearCart, notify]);
 
-  const getOrderById = useCallback((orderId) => {
+  const getOrderById = useCallback((orderId: string | number) => {
     return orders.find((o) => String(o.id) === String(orderId));
   }, [orders]);
 
@@ -248,7 +282,7 @@ export function AppProvider({ children }) {
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 
-export function useAppContext() {
+export function useAppContext(): AppContextType {
   const ctx = useContext(AppContext);
   if (!ctx) throw new Error("useAppContext must be used inside <AppProvider>");
   return ctx;

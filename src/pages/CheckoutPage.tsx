@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   FiCheck,
   FiChevronLeft,
@@ -19,24 +21,31 @@ import {
 import { getNormalizedBook, formatPrice } from "../data/books";
 import { useAppContext } from "../context/AppContext";
 import { formatEnvironmentalSavings } from "../utils/environmental";
+import { checkoutFormSchema, CheckoutFormData, initiateRazorpayPayment } from "../features/checkout/payment-service";
 
 export default function CheckoutPage() {
   const { cart, cartTotals, updateCartQty, removeFromCart, placeOrder, user, notify } = useAppContext();
   const navigate = useNavigate();
 
   const [paymentMethod, setPaymentMethod] = useState("cod");
-  const [formData, setFormData] = useState({
-    fullName: user?.name || "Guest Reader",
-    email: user?.email || "reader@booksbykilo.in",
-    phone: "9876543210",
-    address: "Flat 402, Green Meadows, MG Road",
-    city: "Mumbai",
-    state: "Maharashtra",
-    pincode: "400001",
-    notes: "",
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<CheckoutFormData>({
+    resolver: zodResolver(checkoutFormSchema) as any,
+    defaultValues: {
+      fullName: user?.name || "Guest Reader",
+      email: user?.email || "reader@booksbykilo.in",
+      phone: "9876543210",
+      address: "Flat 402, Green Meadows, MG Road",
+      city: "Mumbai",
+      state: "Maharashtra",
+      pincode: "400001",
+      notes: "",
+    },
   });
-  const [errors, setErrors] = useState({});
-  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -53,57 +62,30 @@ export default function CheckoutPage() {
     totalEcoSavings,
   } = cartTotals;
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
-    }
-  };
-
-  const validateForm = () => {
-    const nextErrors = {};
-    if (!formData.fullName.trim()) nextErrors.fullName = "Full name is required";
-    if (!formData.email.trim() || !formData.email.includes("@")) nextErrors.email = "Valid email is required";
-    if (!formData.phone.trim() || formData.phone.length < 10) nextErrors.phone = "Valid 10-digit phone number is required";
-    if (!formData.address.trim()) nextErrors.address = "Delivery address is required";
-    if (!formData.city.trim()) nextErrors.city = "City is required";
-    if (!formData.state.trim()) nextErrors.state = "State is required";
-    if (!formData.pincode.trim() || formData.pincode.length < 6) nextErrors.pincode = "Valid 6-digit PIN code is required";
-    
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  };
-
-  const handlePlaceOrder = (e) => {
-    e.preventDefault();
+  const onValidSubmit = async (formData: CheckoutFormData) => {
     if (!cart.length) {
       notify("Your cart is empty!");
       return;
     }
 
-    if (!validateForm()) {
-      notify("Please fill all required delivery details.");
-      return;
-    }
-
-    setSubmitting(true);
-
-    const orderItems = cart.map((item) => {
-      const norm = getNormalizedBook(item.book || item);
-      return {
-        id: norm.id,
-        title: norm.title,
-        author: norm.author,
-        image: norm.image,
-        salePrice: norm.salePrice,
-        mrp: norm.mrp,
-        weight: norm.weight,
-        binding: norm.binding || "Paperback",
-        environmentalSavingKg: norm.environmentalSavingKg,
-        quantity: item.quantity,
-      };
-    });
+    const orderItems = cart
+      .map((item) => {
+        const norm = getNormalizedBook(item.book || item);
+        if (!norm) return null;
+        return {
+          id: norm.id,
+          title: norm.title,
+          author: norm.author,
+          image: norm.image,
+          salePrice: norm.salePrice,
+          mrp: norm.mrp,
+          weight: norm.weight,
+          binding: norm.binding || "Paperback",
+          environmentalSavingKg: norm.environmentalSavingKg,
+          quantity: item.quantity,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
 
     const orderPayload = {
       items: orderItems,
@@ -122,11 +104,26 @@ export default function CheckoutPage() {
       shippingAddress: { ...formData },
     };
 
-    setTimeout(() => {
-      const placed = placeOrder(orderPayload);
-      setSubmitting(false);
-      navigate("/orders", { state: { newOrderId: placed.id } });
-    }, 600);
+    if (paymentMethod === "online") {
+      await initiateRazorpayPayment({
+        order: orderPayload,
+        onSuccess: (paymentResult) => {
+          const placed = placeOrder({
+            ...orderPayload,
+            paymentStatus: `Paid (Online - ${paymentResult.paymentId})`,
+          });
+          navigate("/orders", { state: { newOrderId: placed.id } });
+        },
+        onFailure: (err) => {
+          notify(`Payment error: ${err.message}`);
+        },
+      });
+    } else {
+      setTimeout(() => {
+        const placed = placeOrder(orderPayload);
+        navigate("/orders", { state: { newOrderId: placed.id } });
+      }, 500);
+    }
   };
 
   if (!cart.length) {
@@ -168,7 +165,7 @@ export default function CheckoutPage() {
         <div className="checkout-main-grid">
         {/* Left Column: Delivery Details & Payment Method */}
         <div className="checkout-form-column">
-          <form onSubmit={handlePlaceOrder} id="checkout-form">
+          <form onSubmit={handleSubmit(onValidSubmit)} id="checkout-form">
             {/* Step 1: Delivery Address */}
             <div className="checkout-card">
               <div className="checkout-card-header">
@@ -187,13 +184,11 @@ export default function CheckoutPage() {
                   <input
                     type="text"
                     id="fullName"
-                    name="fullName"
                     placeholder="Enter full name"
-                    value={formData.fullName}
-                    onChange={handleChange}
+                    {...register("fullName")}
                     className={errors.fullName ? "input-error" : ""}
                   />
-                  {errors.fullName && <span className="error-text">{errors.fullName}</span>}
+                  {errors.fullName && <span className="error-text">{errors.fullName.message}</span>}
                 </div>
 
                 <div className="checkout-field span-half">
@@ -203,13 +198,11 @@ export default function CheckoutPage() {
                   <input
                     type="email"
                     id="email"
-                    name="email"
                     placeholder="you@example.com"
-                    value={formData.email}
-                    onChange={handleChange}
+                    {...register("email")}
                     className={errors.email ? "input-error" : ""}
                   />
-                  {errors.email && <span className="error-text">{errors.email}</span>}
+                  {errors.email && <span className="error-text">{errors.email.message}</span>}
                 </div>
 
                 <div className="checkout-field span-half">
@@ -219,13 +212,11 @@ export default function CheckoutPage() {
                   <input
                     type="tel"
                     id="phone"
-                    name="phone"
                     placeholder="10-digit mobile number"
-                    value={formData.phone}
-                    onChange={handleChange}
+                    {...register("phone")}
                     className={errors.phone ? "input-error" : ""}
                   />
-                  {errors.phone && <span className="error-text">{errors.phone}</span>}
+                  {errors.phone && <span className="error-text">{errors.phone.message}</span>}
                 </div>
 
                 <div className="checkout-field span-full">
@@ -235,13 +226,11 @@ export default function CheckoutPage() {
                   <input
                     type="text"
                     id="address"
-                    name="address"
                     placeholder="House / Flat / Block No., Street Name, Area"
-                    value={formData.address}
-                    onChange={handleChange}
+                    {...register("address")}
                     className={errors.address ? "input-error" : ""}
                   />
-                  {errors.address && <span className="error-text">{errors.address}</span>}
+                  {errors.address && <span className="error-text">{errors.address.message}</span>}
                 </div>
 
                 <div className="checkout-field span-third">
@@ -251,13 +240,11 @@ export default function CheckoutPage() {
                   <input
                     type="text"
                     id="city"
-                    name="city"
                     placeholder="City"
-                    value={formData.city}
-                    onChange={handleChange}
+                    {...register("city")}
                     className={errors.city ? "input-error" : ""}
                   />
-                  {errors.city && <span className="error-text">{errors.city}</span>}
+                  {errors.city && <span className="error-text">{errors.city.message}</span>}
                 </div>
 
                 <div className="checkout-field span-third">
@@ -267,13 +254,11 @@ export default function CheckoutPage() {
                   <input
                     type="text"
                     id="state"
-                    name="state"
                     placeholder="State"
-                    value={formData.state}
-                    onChange={handleChange}
+                    {...register("state")}
                     className={errors.state ? "input-error" : ""}
                   />
-                  {errors.state && <span className="error-text">{errors.state}</span>}
+                  {errors.state && <span className="error-text">{errors.state.message}</span>}
                 </div>
 
                 <div className="checkout-field span-third">
@@ -283,14 +268,12 @@ export default function CheckoutPage() {
                   <input
                     type="text"
                     id="pincode"
-                    name="pincode"
                     maxLength={6}
                     placeholder="6-digit PIN"
-                    value={formData.pincode}
-                    onChange={handleChange}
+                    {...register("pincode")}
                     className={errors.pincode ? "input-error" : ""}
                   />
-                  {errors.pincode && <span className="error-text">{errors.pincode}</span>}
+                  {errors.pincode && <span className="error-text">{errors.pincode.message}</span>}
                 </div>
               </div>
             </div>
@@ -376,10 +359,10 @@ export default function CheckoutPage() {
             <div className="checkout-desktop-submit-wrap">
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={isSubmitting}
                 className="cta checkout-submit-btn"
               >
-                <FiShoppingCart /> {submitting ? "Placing Order..." : <>Place Order • <b>{formatPrice(totalPrice)}</b></>}
+                <FiShoppingCart /> {isSubmitting ? "Placing Order..." : <>Place Order • <b>{formatPrice(totalPrice)}</b></>}
               </button>
               <div className="checkout-trust-icons">
                 <span><FiShield /> 100% Secure Checkout</span>
@@ -400,8 +383,9 @@ export default function CheckoutPage() {
             <div className="checkout-items-list">
               {cart.map(({ id, book, quantity }) => {
                 const normBook = getNormalizedBook(book);
+                if (!normBook) return null;
                 const itemSavings = Math.max(0, (normBook.mrp - normBook.salePrice) * quantity);
-                const itemEcoSaving = (normBook.environmentalSavingKg || 0.3) * quantity;
+                const itemEcoSaving = (normBook.weight / 1000) * quantity;
 
                 return (
                   <div className="checkout-item-row" key={id}>
@@ -552,10 +536,10 @@ export default function CheckoutPage() {
               <button
                 type="submit"
                 form="checkout-form"
-                disabled={submitting}
+                disabled={isSubmitting}
                 className="cta checkout-submit-btn"
               >
-                <FiShoppingCart /> {submitting ? "Placing Order..." : <>Place Order • <b>{formatPrice(totalPrice)}</b></>}
+                <FiShoppingCart /> {isSubmitting ? "Placing Order..." : <>Place Order • <b>{formatPrice(totalPrice)}</b></>}
               </button>
             </div>
           </div>

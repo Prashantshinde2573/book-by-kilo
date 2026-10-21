@@ -1,30 +1,51 @@
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { 
   FiPhone, FiMail, FiMapPin, FiClock, FiSend, 
   FiMessageSquare, FiExternalLink, FiCheckCircle 
 } from "react-icons/fi";
 import { useAppContext } from "../context/AppContext";
 
+const contactSchema = z.object({
+  name: z.string().trim().min(2, "Name is required"),
+  email: z.string().trim().email("Valid email is required"),
+  phone: z.string().optional(),
+  subject: z.string().default("General Inquiry"),
+  message: z.string().trim().min(5, "Message must be at least 5 characters"),
+});
+
+type ContactFormData = z.infer<typeof contactSchema>;
+
 export default function ContactPage() {
   const { notify } = useAppContext();
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    subject: "General Inquiry",
-    message: ""
-  });
   const [submitted, setSubmitted] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<ContactFormData>({
+    resolver: zodResolver(contactSchema) as any,
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      subject: "General Inquiry",
+      message: "",
+    },
+  });
 
   useEffect(() => {
     document.title = "Contact Us : Books By Kilo | Get In Touch";
   }, []);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const onSubmit = (data: ContactFormData) => {
     setSubmitted(true);
     notify("Thank you! Your message has been sent successfully.");
-    setForm({ name: "", email: "", phone: "", subject: "General Inquiry", message: "" });
+    reset();
     setTimeout(() => setSubmitted(false), 5000);
   };
 
@@ -119,29 +140,29 @@ export default function ContactPage() {
                 </div>
               )}
 
-              <form className="contact-form-grid" onSubmit={handleSubmit}>
+              <form className="contact-form-grid" onSubmit={handleSubmit(onSubmit)}>
                 <div className="form-group-row">
                   <div className="form-group">
                     <label htmlFor="contact-name">Your Name *</label>
                     <input
                       id="contact-name"
-                      required
                       type="text"
                       placeholder="e.g. Rahul Sharma"
-                      value={form.name}
-                      onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                      {...register("name")}
+                      className={errors.name ? "input-error" : ""}
                     />
+                    {errors.name && <span className="error-text" style={{ color: "#ef4444", fontSize: "12px", marginTop: "4px" }}>{errors.name.message}</span>}
                   </div>
                   <div className="form-group">
                     <label htmlFor="contact-email">Your Email *</label>
                     <input
                       id="contact-email"
-                      required
                       type="email"
                       placeholder="e.g. rahul@gmail.com"
-                      value={form.email}
-                      onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                      {...register("email")}
+                      className={errors.email ? "input-error" : ""}
                     />
+                    {errors.email && <span className="error-text" style={{ color: "#ef4444", fontSize: "12px", marginTop: "4px" }}>{errors.email.message}</span>}
                   </div>
                 </div>
 
@@ -152,16 +173,14 @@ export default function ContactPage() {
                       id="contact-phone"
                       type="tel"
                       placeholder="e.g. +91 98765 43210"
-                      value={form.phone}
-                      onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                      {...register("phone")}
                     />
                   </div>
                   <div className="form-group">
                     <label htmlFor="contact-subject">Topic / Subject</label>
                     <select
                       id="contact-subject"
-                      value={form.subject}
-                      onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}
+                      {...register("subject")}
                     >
                       <option value="General Inquiry">General Inquiry</option>
                       <option value="Order Status & Tracking">Order Status &amp; Tracking</option>
@@ -176,16 +195,16 @@ export default function ContactPage() {
                   <label htmlFor="contact-message">Your Message *</label>
                   <textarea
                     id="contact-message"
-                    required
                     rows={5}
                     placeholder="Tell us how we can help you..."
-                    value={form.message}
-                    onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
+                    {...register("message")}
+                    className={errors.message ? "input-error" : ""}
                   />
+                  {errors.message && <span className="error-text" style={{ color: "#ef4444", fontSize: "12px", marginTop: "4px" }}>{errors.message.message}</span>}
                 </div>
 
-                <button type="submit" className="contact-submit-btn">
-                  <FiSend /> Send Message
+                <button type="submit" disabled={isSubmitting} className="contact-submit-btn">
+                  <FiSend /> {isSubmitting ? "Sending..." : "Send Message"}
                 </button>
               </form>
             </div>
@@ -218,7 +237,7 @@ export default function ContactPage() {
                   width="100%"
                   height="260"
                   style={{ border: 0 }}
-                  allowFullScreen=""
+                  allowFullScreen={true}
                   loading="lazy"
                 />
               </div>
