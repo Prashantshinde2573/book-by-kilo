@@ -5,9 +5,19 @@ dist/
 *.log
 .env
 .env.*
-app/
 audit-current/
 source-audit/
 qa-*.png
 design-qa.md
 
+
+.next/
+.turbo/
+*.tsbuildinfo
+playwright-report/
+test-results/
+!.env.example
+.pnpm-store/
+
+.migration-backup/
+artifacts/migration/

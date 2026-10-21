@@ -1,39 +1,16 @@
 {
-  "name": "app",
-  "version": "0.0.0",
+  "name": "books-by-kilo",
   "private": true,
-  "type": "module",
+  "packageManager": "pnpm@11.25.0",
   "scripts": {
-    "dev": "vite --host",
-    "build": "node scripts/generate-sitemap.mjs && vite build",
-    "preview": "vite preview --host",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "generate:sitemap": "node scripts/generate-sitemap.mjs"
-  },
-  "dependencies": {
-    "@fontsource/inter": "^5.2.8",
-    "@fontsource/oswald": "^5.2.8",
-    "@hookform/resolvers": "^6.0.0",
-    "@tanstack/react-query": "^5.104.5",
-    "@vitejs/plugin-react": "5.0.4",
-    "react": "19.2.0",
-    "react-dom": "19.2.0",
-    "react-hook-form": "^7.90.0",
-    "react-icons": "^5.6.0",
-    "react-router-dom": "^7.18.2",
-    "vite": "6.4.3",
-    "zod": "^4.6.7"
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "start": "pnpm --filter @bbk/web start",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "pnpm --filter @bbk/web test:e2e"
   },
   "devDependencies": {
-    "@testing-library/dom": "^10.4.2",
-    "@testing-library/jest-dom": "^7.0.1",
-    "@testing-library/react": "^16.3.3",
-    "@types/node": "^26.6.5",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "jsdom": "^29.1.1",
-    "typescript": "^7.0.2",
-    "vitest": "^5.0.5"
+    "turbo": "^2.5.0"
   }
 }
