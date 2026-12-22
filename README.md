@@ -27,6 +27,8 @@ The browser tests use Chromium; if it is not installed, run `pnpm --filter @bbk/
 
 See [Books By Kilo Design System](DESIGN_SYSTEM.md) for the current visual foundations, component contracts, responsive patterns, accessibility follow-ups, and implementation guidance.
 
+See [Architecture Delivery Checklist](ARCHITECTURE_CHECKLIST.md) for what is done, partial, and pending against the 9 October 2026 architecture brief.
+
 ## Workspace
 
 - `apps/web`: the only running app. Strict TypeScript, Next.js routes and server-loaded catalogue data, React client components for interactive screens.

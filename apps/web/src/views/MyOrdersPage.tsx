@@ -1,233 +1,78 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "@/lib/navigation";
-import {
-  FiCheckCircle,
-  FiClock,
-  FiGlobe,
-  FiMapPin,
-  FiPackage,
-  FiShoppingBag,
-  FiTruck,
-  FiArrowRight,
-} from "react-icons/fi";
+import { FiCheckCircle, FiClock, FiMapPin, FiPackage, FiShoppingBag, FiArrowRight, FiChevronDown, FiFileText } from "react-icons/fi";
+import { Button } from "@/components/ui/button";
+import { NativeSelect } from "@/components/ui/native-select";
 import { formatPrice } from "../data/books";
 import { useAppContext } from "../context/AppContext";
 import { formatEnvironmentalSavings } from "../utils/environmental";
+import styles from "./MyOrdersPage.module.css";
 
 export default function MyOrdersPage() {
-  const { orders, user } = useAppContext();
+  const { orders } = useAppContext();
   const location = useLocation();
   const newOrderId = location.state?.newOrderId;
-
+  const [sort, setSort] = useState("latest");
+  const [tracking, setTracking] = useState<string | null>(null);
   useEffect(() => {
     document.title = "My Orders | Books By Kilo";
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
-
-  const formatDate = (isoString: string) => {
-    if (!isoString) return "Recently Placed";
-    try {
-      const d = new Date(isoString);
-      return d.toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    } catch {
-      return isoString;
-    }
+  const sortedOrders = [...orders].sort((a, b) => {
+    const difference = (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0);
+    return sort === "latest" ? difference : -difference;
+  });
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "Recently Placed" : date.toLocaleDateString("en-IN", {
+      day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    });
   };
-
   return (
-    <div className="my-orders-page">
-      {/* Editorial Page Header — Full-width matching All Books / Catalogue page */}
+    <div className={styles.page}>
       <div className="page-header-banner">
         <span className="catalog-kicker">ACCOUNT OVERVIEW</span>
         <h1 className="catalog-title">My Orders</h1>
-        <p className="catalog-desc">
-          Track, review, and view details of all your previous Books by Kilo orders.
-        </p>
+        <p className="catalog-desc">Track, review, and view details of all your previous Books by Kilo orders.</p>
       </div>
-
-      <div className="orders-container">
-        {/* Success Alert Banner when redirected from newly placed order */}
-        {newOrderId && (
-          <div className="order-success-banner">
-            <FiCheckCircle className="order-success-icon" />
-            <div>
-              <h3>Thank you! Your order has been placed successfully.</h3>
-              <p>
-                Order ID <strong>#{newOrderId}</strong> has been received and is being prepared for dispatch.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Empty State when no orders exist */}
-        {!orders || orders.length === 0 ? (
-          <div className="orders-empty-state">
-            <div className="orders-empty-icon">
-              <FiPackage />
-            </div>
-            <h2>No Orders Placed Yet</h2>
-            <p>
-              You haven't placed any book orders yet. Explore our curated stacks and get pre-loved books by weight delivered straight to your door!
-            </p>
-            <div className="orders-empty-actions">
-              <Link to="/catalogue" className="cta orders-browse-btn">
-                <FiShoppingBag /> Browse All Books
+      <div className={styles.container}>
+        {newOrderId && <div className={styles.success} role="status"><FiCheckCircle /><div><h3>Thank you! Your order has been placed successfully.</h3><p>Order ID <strong>#{newOrderId}</strong> has been received and is being prepared for dispatch.</p></div></div>}
+        {!orders.length ? (
+          <div className={styles.empty}><FiPackage size={44} /><h2>No Orders Placed Yet</h2><p>You haven't placed any book orders yet. Explore our curated stacks and get pre-loved books by weight delivered straight to your door!</p><div className={styles.emptyActions}><Link to="/catalogue" className={styles.primary}><FiShoppingBag /> Browse All Books</Link><Link to="/surprise-stack" className={styles.secondary}>Explore Surprise Stacks <FiArrowRight /></Link></div></div>
+        ) : <>
+          <div className={styles.toolbar}><span>Showing <strong>{orders.length}</strong> {orders.length === 1 ? "order" : "orders"}</span><label className={styles.sort}><span className={styles.srOnly}>Sort orders</span><NativeSelect aria-label="Sort orders" value={sort} onChange={event => setSort(event.target.value)}><option value="latest">Latest Orders</option><option value="oldest">Oldest Orders</option></NativeSelect><FiChevronDown aria-hidden="true" /></label></div>
+          <div className={styles.list}>{sortedOrders.map((order, index) => {
+            const isOpen = order.id === newOrderId || index === 0;
+            const isCod = /cash|cod/i.test(order.paymentMethod || "");
+            const status = order.orderStatus || "Confirmed";
+            const paymentStatus = order.paymentStatus || (isCod ? "Pending (COD)" : "Paid (Online)");
+            const paid = /^paid\b/i.test(paymentStatus);
+            const cancelled = /cancel|fail/i.test(status);
+            const panelId = `order-panel-${encodeURIComponent(order.id)}`;
+            return <article className={styles.card} key={order.id}>
+              <Link to={`/orders/${encodeURIComponent(order.id)}`} className={`${styles.header} ${isOpen ? styles.headerOpen : ""}`}>
+                <span className={styles.package}><FiPackage aria-hidden="true" /></span>
+                <span className={styles.identity}><strong>Order ID: #{order.id}</strong><span><FiClock aria-hidden="true" />{formatDate(order.date)}</span></span>
+                <span className={styles.badges}><span className={`${styles.status} ${cancelled ? styles.neutral : styles.confirmed}`}><FiCheckCircle aria-hidden="true" />{status}</span>{isOpen && <span className={`${styles.status} ${paid ? styles.confirmed : styles.pending}`}>{paymentStatus}</span>}</span>
+                <span className={styles.expand}>{!isOpen && <span>View Details</span>}<FiArrowRight aria-hidden="true" /></span>
               </Link>
-              <Link to="/surprise-stack" className="secondary orders-surprise-btn">
-                Explore Surprise Stacks <FiArrowRight />
-              </Link>
-            </div>
-          </div>
-        ) : (
-          <div className="orders-list">
-            <div className="orders-count-header">
-              <span>
-                Showing <strong>{orders.length}</strong> {orders.length === 1 ? "order" : "orders"}
-              </span>
-            </div>
-
-            {orders.map((order) => {
-              const isCod =
-                order.paymentMethod?.toLowerCase().includes("cash") ||
-                order.paymentMethod?.toLowerCase().includes("cod");
-
-              return (
-                <div className="order-card" key={order.id}>
-                  {/* Order Top Bar: ID, Date, Status Badges */}
-                  <div className="order-card-topbar">
-                    <div className="order-id-date-block">
-                      <div className="order-id-row">
-                        <span className="order-id-label">ORDER ID:</span>
-                        <strong className="order-id-value">#{order.id}</strong>
-                      </div>
-                      <span className="order-date-text">
-                        <FiClock style={{ verticalAlign: "-1px", marginRight: "4px" }} />
-                        {formatDate(order.date)}
-                      </span>
-                    </div>
-
-                    <div className="order-badges-group">
-                      <span
-                        className={`order-status-pill status-${(order.orderStatus || "Confirmed")
-                          .toLowerCase()
-                          .replace(/\s+/g, "-")}`}
-                      >
-                        <FiCheckCircle /> {order.orderStatus || "Confirmed"}
-                      </span>
-
-                      <span
-                        className={`payment-status-pill ${
-                          isCod ? "payment-pending-cod" : "payment-paid"
-                        }`}
-                      >
-                        {order.paymentStatus || (isCod ? "Pending (COD)" : "Paid (Online)")}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Order Items List */}
-                  <div className="order-items-grid">
-                    {order.items?.map((item, idx) => (
-                      <div className="order-item-card" key={item.id || idx}>
-                        <img
-                          src={item.image}
-                          alt={item.title}
-                          className="order-item-image"
-                          onError={(e) => {
-                            e.currentTarget.src = "/brand/classic.webp";
-                          }}
-                        />
-                        <div className="order-item-content">
-                          <Link to={`/product/${item.id}`} className="order-item-title-link">
-                            {item.title}
-                          </Link>
-                          <span className="order-item-author">
-                            by {item.author} • <span className="checkout-binding-tag">{item.binding || "Paperback"}</span>
-                          </span>
-
-                          <div className="order-item-meta-row">
-                            <span className="order-item-qty">Qty: <strong>{item.quantity}</strong></span>
-                            <span className="order-item-price">
-                              {formatPrice(item.salePrice * item.quantity)}
-                            </span>
-                            {item.mrp > item.salePrice && (
-                              <span className="order-item-mrp-strike">
-                                {formatPrice(item.mrp * item.quantity)}
-                              </span>
-                            )}
-                          </div>
-
-                          {item.environmentalSavingKg && (
-                            <span className="order-item-eco-pill">
-                              🌱 {formatEnvironmentalSavings(item.environmentalSavingKg * item.quantity)} saved
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Order Summary & Delivery Details Footer */}
-                  <div className="order-card-footer">
-                    {/* Shipping Address */}
-                    {order.shippingAddress && (
-                      <div className="order-shipping-summary">
-                        <span className="order-footer-title">
-                          <FiMapPin /> Delivery Address
-                        </span>
-                        <p className="order-address-text">
-                          <strong>{order.shippingAddress.fullName}</strong> ({order.shippingAddress.phone})<br />
-                          {order.shippingAddress.address}, {order.shippingAddress.city}, {order.shippingAddress.state} - {order.shippingAddress.pincode}
-                        </p>
-                      </div>
-                    )}
-
-                    {/* Financial & Environmental Breakdown */}
-                    <div className="order-financial-summary">
-                      <div className="order-summary-row">
-                        <span>Original MRP:</span>
-                        <span style={{ textDecoration: "line-through", color: "var(--color-tone-9ca3af)" }}>
-                          {formatPrice(order.totalMrp || order.subtotal)}
-                        </span>
-                      </div>
-
-                      {order.totalSavings > 0 && (
-                        <div className="order-summary-row savings-row">
-                          <span>Total Savings:</span>
-                          <strong>- {formatPrice(order.totalSavings)} ({order.savingsPercent}% OFF)</strong>
-                        </div>
-                      )}
-
-                      {order.totalEcoSavings > 0 && (
-                        <div className="order-summary-row eco-row">
-                          <span>🌱 Environmental Saving:</span>
-                          <strong>{formatEnvironmentalSavings(order.totalEcoSavings)}</strong>
-                        </div>
-                      )}
-
-                      <div className="order-summary-row">
-                        <span>Payment Method:</span>
-                        <span>{order.paymentMethod || "Cash on Delivery (COD)"}</span>
-                      </div>
-
-                      <div className="order-summary-row order-total-row">
-                        <span>Grand Total:</span>
-                        <strong className="order-grand-total">{formatPrice(order.totalAmount)}</strong>
-                      </div>
-                    </div>
-                  </div>
+              <div id={panelId} hidden={!isOpen}>
+                <div className={styles.items}>{order.items.map((item, itemIndex) => <div className={styles.item} key={`${item.id}-${itemIndex}`}>
+                  <Link to={`/product/${item.id}`} className={styles.cover}><img src={item.image} alt={item.title} onError={event => { if (!event.currentTarget.src.endsWith("/brand/classic.webp")) event.currentTarget.src = "/brand/classic.webp"; }} /></Link>
+                  <div className={styles.book}><Link to={`/product/${item.id}`}>{item.title}</Link><span>by {item.author} <span aria-hidden="true">·</span> {item.binding || "Paperback"}</span>{!!item.environmentalSavingKg && <small>{formatEnvironmentalSavings(item.environmentalSavingKg * item.quantity)} saved</small>}</div>
+                  <span className={styles.quantity}>Qty: {item.quantity}</span><span className={styles.price}>{formatPrice(item.salePrice * item.quantity)}</span><span className={styles.mrp}>{item.mrp > item.salePrice ? formatPrice(item.mrp * item.quantity) : ""}</span>
+                </div>)}</div>
+                <div className={styles.footer}>
+                  <div className={styles.address}><FiMapPin aria-hidden="true" /><div><h3>Delivery Address</h3>{order.shippingAddress && <p><strong>{order.shippingAddress.fullName}</strong> ({order.shippingAddress.phone})<br />{order.shippingAddress.address}<br />{order.shippingAddress.city}, {order.shippingAddress.state} - {order.shippingAddress.pincode}</p>}</div></div>
+                  <dl className={styles.summary}><div><dt>Original MRP:</dt><dd className={styles.mrp}>{formatPrice(order.totalMrp || order.subtotal)}</dd></div>{order.totalSavings > 0 && <div className={styles.savings}><dt>Total Savings:</dt><dd>- {formatPrice(order.totalSavings)} ({order.savingsPercent}% OFF)</dd></div>}<div><dt>Payment Method:</dt><dd>{order.paymentMethod || "Cash on Delivery (COD)"}</dd></div><div className={styles.total}><dt>Grand Total:</dt><dd>{formatPrice(order.totalAmount)}</dd></div>{order.totalEcoSavings > 0 && <div className={styles.eco}><dt>Environmental Saving:</dt><dd>{formatEnvironmentalSavings(order.totalEcoSavings)}</dd></div>}</dl>
+                  <div className={styles.actions}><Button className={styles.primary} aria-expanded={tracking === order.id} onClick={() => setTracking(tracking === order.id ? null : order.id)}><FiMapPin />Track Order</Button><Link className={styles.secondary} to={`/orders/${encodeURIComponent(order.id)}`}><FiFileText />Order Details</Link></div>
                 </div>
-              );
-            })}
-          </div>
-        )}
+                {tracking === order.id && <div className={styles.info} role="status"><strong>Order status: {status}</strong><p>No live courier tracking is available for this order. Your current recorded order status is shown above.</p></div>}
+              </div>
+            </article>;
+          })}</div>
+        </>}
       </div>
     </div>
   );

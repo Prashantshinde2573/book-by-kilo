@@ -1,0 +1,58 @@
+.page { padding: 28px var(--page-gutter) 64px; color: var(--color-ink); font-family: var(--font-sans); min-height: 70vh; }
+.breadcrumbs { display: flex; flex-wrap: wrap; gap: 10px; color: var(--color-muted); font-size: 13px; line-height: 1.6; margin-bottom: 28px; }
+.breadcrumbs [aria-current] { color: var(--color-ink); font-weight: 700; overflow-wrap: anywhere; }
+.breadcrumbs a:hover { color: var(--color-brand); }
+.heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 26px; }
+.title { margin: 0; font: 800 clamp(26px, 2.7vw, 38px)/1.2 var(--font-sans); letter-spacing: -.8px; }
+.orderId { background: var(--color-tone-fef2f2); border-radius: 24px; padding: 9px 16px; font-size: 13px; overflow-wrap: anywhere; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); align-items: start; gap: 28px; }
+.main, .sidebar { display: grid; gap: 24px; min-width: 0; }
+.card { min-width: 0; padding: 26px; border: 1px solid var(--color-tone-e5e7eb); border-radius: 14px; background: var(--color-surface); box-shadow: 0 4px 16px rgb(0 0 0 / 4%); }
+.card h2 { margin: 0 0 22px; font-size: 20px; line-height: 1.35; font-weight: 800; letter-spacing: -.4px; }
+.statusCard { background: var(--color-tone-fef2f2); padding: 32px; }
+.statusContent { display: flex; align-items: center; gap: 18px; min-height: 116px; }
+.statusContent h2 { margin-bottom: 8px; font-size: clamp(22px, 2.1vw, 29px); }
+.statusContent p { margin: 0; font-size: 14px; color: var(--color-muted); line-height: 1.65; }
+.statusIcon { display: grid; place-items: center; width: 58px; height: 58px; flex-shrink: 0; border-radius: 50%; color: var(--color-tone-166534); background: var(--color-tone-dcfce7); font-size: 30px; }
+.waiting { background: var(--color-tone-fef3c7); color: var(--color-tone-92400e); }
+.package { margin-left: auto; width: 76px; height: 76px; color: var(--color-brand); opacity: .3; flex-shrink: 0; }
+.statusActions { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; margin-top: 24px; }
+.primary, .secondary { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 13px 18px; min-height: 48px; border-radius: 10px; font-size: 14px; font-weight: 700; text-align: center; }
+.primary { color: var(--color-surface); background: var(--color-brand); border: 1px solid var(--color-brand); }
+.primary:hover { background: var(--color-brand-soft); }
+.secondary { color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-tone-e5e7eb); }
+.secondary:hover { background: var(--color-tone-f9fafb); }
+.primary svg, .secondary svg { font-size: 20px; flex-shrink: 0; }
+.note { color: var(--color-muted); font-size: 12px; line-height: 1.6; margin: 14px 0 0; }
+.items { display: grid; gap: 14px; }
+.item { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 16px; border: 1px solid var(--color-tone-e5e7eb); border-radius: 10px; background: var(--color-tone-fffafa); }
+.cover { display: block; height: 94px; }
+.cover img { width: 100%; height: 100%; object-fit: contain; border-radius: 5px; }
+.book > a { font-size: 16px; line-height: 1.4; font-weight: 750; }
+.book > a:hover { color: var(--color-brand); }
+.book p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--color-muted); }
+.book small { display: block; margin-top: 6px; font-size: 11px; color: var(--color-tone-166534); }
+.itemPrice { display: grid; gap: 8px; align-self: start; text-align: right; white-space: nowrap; }
+.itemPrice strong { color: var(--color-brand); font-size: 18px; }
+.itemPrice s { color: var(--color-tone-9ca3af); font-size: 13px; }
+.summary { display: grid; gap: 18px; margin: 0; font-size: 14px; }
+.summary > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.summary dd { margin: 0; text-align: right; font-weight: 600; }
+.savings { color: var(--color-tone-166534); font-size: 12px; }
+.total { border-top: 1px solid var(--color-tone-e5e7eb); padding-top: 18px; font-size: 16px; font-weight: 750; }
+.total dd { color: var(--color-brand); font-size: 26px; font-weight: 800; }
+.information { margin: 0; font-size: 13px; }
+.information > div { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--color-tone-e5e7eb); }
+.information > div:first-child { padding-top: 0; }
+.information > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.information svg { font-size: 20px; }
+.information dd { margin: 0; text-align: right; line-height: 1.6; overflow-wrap: anywhere; }
+.badge { display: inline-block; background: var(--color-tone-fef3c7); color: var(--color-tone-92400e); padding: 4px 9px; border-radius: 24px; font-size: 11px; font-weight: 700; }
+.paid { background: var(--color-tone-dcfce7); color: var(--color-tone-166534); }
+.information .address { grid-template-columns: 22px minmax(0, 1fr); }
+.address dt { font-weight: 700; }
+.address dd { grid-column: 2; text-align: left; }
+.address p { margin-bottom: 0; }
+.back { display: inline-flex; gap: 8px; align-items: center; margin-bottom: 24px; }
+@media (max-width: 1024px) { .layout { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; } .card { padding: 20px; } .statusCard { padding: 24px; } .package { display: none; } .statusActions { grid-template-columns: 1fr; gap: 12px; } .information > div { grid-template-columns: 22px minmax(0, 1fr); } .information dd { grid-column: 2; text-align: left; } }
+@media (max-width: 850px) { .page { padding: 20px 16px 40px; } .layout { grid-template-columns: minmax(0, 1fr); } .heading { gap: 12px; margin-bottom: 20px; } .breadcrumbs { font-size: 11px; margin-bottom: 20px; } .main, .sidebar { gap: 18px; } .statusContent { gap: 12px; min-height: 90px; } .statusIcon { width: 46px; height: 46px; font-size: 25px; } .statusContent h2 { font-size: 22px; } .statusContent p { font-size: 13px; } .statusActions { grid-template-columns: 1fr 1fr; gap: 10px; } .primary, .secondary { font-size: 12px; padding: 11px 10px; } .item { grid-template-columns: 52px minmax(0, 1fr); padding: 12px; gap: 12px; } .cover { height: 76px; } .book > a { font-size: 14px; } .book p { font-size: 12px; } .itemPrice { grid-column: 2; display: flex; align-items: center; gap: 10px; text-align: left; } }
