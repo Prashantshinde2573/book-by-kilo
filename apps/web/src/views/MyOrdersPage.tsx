@@ -21,7 +21,7 @@ export default function MyOrdersPage() {
     setSelectedOrder(id);
   };
   const [sort, setSort] = useState("latest");
-  const [tracking, setTracking] = useState<string | null>(null);
+  const [expandedOrders, setExpandedOrders] = useState<Record<string, boolean>>({});
   useEffect(() => {
     document.title = "My Orders | Books By Kilo";
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -50,8 +50,8 @@ export default function MyOrdersPage() {
           <div className={styles.empty}><FiPackage size={44} /><h2>No Orders Placed Yet</h2><p>You haven't placed any book orders yet. Explore our curated stacks and get pre-loved books by weight delivered straight to your door!</p><div className={styles.emptyActions}><Link to="/catalogue" className={styles.primary}><FiShoppingBag /> Browse All Books</Link><Link to="/surprise-stack" className={styles.secondary}>Explore Surprise Stacks <FiArrowRight /></Link></div></div>
         ) : <>
           <div className={styles.toolbar}><span>Showing <strong>{orders.length}</strong> {orders.length === 1 ? "order" : "orders"}</span><label className={styles.sort}><span className={styles.srOnly}>Sort orders</span><NativeSelect aria-label="Sort orders" value={sort} onChange={event => setSort(event.target.value)}><option value="latest">Latest Orders</option><option value="oldest">Oldest Orders</option></NativeSelect><FiChevronDown aria-hidden="true" /></label></div>
-          <div className={styles.list}>{sortedOrders.map((order, index) => {
-            const isOpen = order.id === newOrderId || index === 0;
+          <div className={styles.list}>{sortedOrders.map((order) => {
+            const isOpen = expandedOrders[order.id] ?? false;
             const isCod = /cash|cod/i.test(order.paymentMethod || "");
             const status = order.orderStatus || "Confirmed";
             const paymentStatus = order.paymentStatus || (isCod ? "Pending (COD)" : "Paid (Online)");
@@ -59,12 +59,12 @@ export default function MyOrdersPage() {
             const cancelled = /cancel|fail/i.test(status);
             const panelId = `order-panel-${encodeURIComponent(order.id)}`;
             return <article className={styles.card} key={order.id}>
-              <Link to={`/orders/${encodeURIComponent(order.id)}`} onClick={event => openOrder(event, order.id)} aria-haspopup="dialog" className={`${styles.header} ${isOpen ? styles.headerOpen : ""}`}>
+              <Button type="button" className={`${styles.header} ${isOpen ? styles.headerOpen : ""}`} aria-expanded={isOpen} aria-controls={panelId} onClick={() => setExpandedOrders(previous => ({ ...previous, [order.id]: !isOpen }))}>
                 <span className={styles.package}><FiPackage aria-hidden="true" /></span>
                 <span className={styles.identity}><strong>Order ID: #{order.id}</strong><span><FiClock aria-hidden="true" />{formatDate(order.date)}</span></span>
                 <span className={styles.badges}><span className={`${styles.status} ${cancelled ? styles.neutral : styles.confirmed}`}><FiCheckCircle aria-hidden="true" />{status}</span>{isOpen && <span className={`${styles.status} ${paid ? styles.confirmed : styles.pending}`}>{paymentStatus}</span>}</span>
-                <span className={styles.expand}>{!isOpen && <span>View Details</span>}<FiArrowRight aria-hidden="true" /></span>
-              </Link>
+                <span className={styles.expand}><span>{isOpen ? "Hide Details" : "View Details"}</span><FiChevronDown className={isOpen ? styles.chevronOpen : undefined} aria-hidden="true" /></span>
+              </Button>
               <div id={panelId} hidden={!isOpen}>
                 <div className={styles.items}>{order.items.map((item, itemIndex) => <div className={styles.item} key={`${item.id}-${itemIndex}`}>
                   <Link to={`/product/${item.id}`} className={styles.cover}><img src={item.image} alt={item.title} onError={event => { if (!event.currentTarget.src.endsWith("/brand/classic.webp")) event.currentTarget.src = "/brand/classic.webp"; }} /></Link>
@@ -74,9 +74,8 @@ export default function MyOrdersPage() {
                 <div className={styles.footer}>
                   <div className={styles.address}><FiMapPin aria-hidden="true" /><div><h3>Delivery Address</h3>{order.shippingAddress && <p><strong>{order.shippingAddress.fullName}</strong> ({order.shippingAddress.phone})<br />{order.shippingAddress.address}<br />{order.shippingAddress.city}, {order.shippingAddress.state} - {order.shippingAddress.pincode}</p>}</div></div>
                   <dl className={styles.summary}><div><dt>Original MRP:</dt><dd className={styles.mrp}>{formatPrice(order.totalMrp || order.subtotal)}</dd></div>{order.totalSavings > 0 && <div className={styles.savings}><dt>Total Savings:</dt><dd>- {formatPrice(order.totalSavings)} ({order.savingsPercent}% OFF)</dd></div>}<div><dt>Payment Method:</dt><dd>{order.paymentMethod || "Cash on Delivery (COD)"}</dd></div><div className={styles.total}><dt>Grand Total:</dt><dd>{formatPrice(order.totalAmount)}</dd></div>{order.totalEcoSavings > 0 && <div className={styles.eco}><dt>Environmental Saving:</dt><dd>{formatEnvironmentalSavings(order.totalEcoSavings)}</dd></div>}</dl>
-                  <div className={styles.actions}><Button className={styles.primary} aria-expanded={tracking === order.id} onClick={() => setTracking(tracking === order.id ? null : order.id)}><FiMapPin />Track Order</Button><Link className={styles.secondary} to={`/orders/${encodeURIComponent(order.id)}`} onClick={event => openOrder(event, order.id)} aria-haspopup="dialog"><FiFileText />Order Details</Link></div>
+                  <div className={styles.actions}><Link className={styles.secondary} to={`/orders/${encodeURIComponent(order.id)}`} onClick={event => openOrder(event, order.id)} aria-haspopup="dialog"><FiFileText />Order Details</Link></div>
                 </div>
-                {tracking === order.id && <div className={styles.info} role="status"><strong>Order status: {status}</strong><p>No live courier tracking is available for this order. Your current recorded order status is shown above.</p></div>}
               </div>
             </article>;
           })}</div>

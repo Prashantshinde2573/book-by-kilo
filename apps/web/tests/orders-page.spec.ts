@@ -10,11 +10,18 @@ test("order list preserves items, sorting and order details modal", async ({ pag
   await page.goto("/orders", { waitUntil: "domcontentloaded" });
   const cards = page.locator("article");
   await expect(cards).toHaveCount(2);
-  await expect(cards.first().getByRole("link").first()).toHaveAttribute("href", "/orders/BBK-RECENT-566");
+  await expect(page.getByRole("button", { name: "Track Order", exact: true })).toHaveCount(0);
+  await expect(cards.first().getByRole("button").first()).toHaveAttribute("aria-expanded", "false");
+  await expect(cards.last().getByRole("button").first()).toHaveAttribute("aria-expanded", "false");
+  await cards.first().getByRole("button").first().click();
+  await expect(cards.first().getByRole("button").first()).toHaveAttribute("aria-expanded", "true");
   await expect(cards.first().getByRole("link", { name: items[0].title, exact: true }).last()).toHaveAttribute("href", `/product/${items[0].id}`);
   await page.getByRole("combobox", { name: "Sort orders" }).selectOption("oldest");
   await expect(cards.first()).toContainText("BBK-OLDER-204");
-  await cards.first().getByRole("link").first().click();
+  await expect(cards.first().getByRole("button").first()).toHaveAttribute("aria-expanded", "false");
+  await cards.first().getByRole("button").first().click();
+  await expect(cards.first().getByRole("button").first()).toHaveAttribute("aria-expanded", "true");
+  await cards.first().getByRole("link", { name: "Order Details", exact: true }).click();
   await expect(page).toHaveURL(/\/orders$/);
   await expect(page.getByRole("dialog", { name: "Order Details" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Order Details", exact: true })).toBeVisible();
@@ -26,10 +33,13 @@ test("order list preserves items, sorting and order details modal", async ({ pag
   await expect(page.locator('[aria-current="step"]')).toContainText("Delivered");
   await page.getByRole("button", { name: "Close order details", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await cards.first().getByRole("link").first().click();
+  await cards.first().getByRole("link", { name: "Order Details", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).toHaveURL(/\/orders$/);
+  await cards.first().getByRole("button").first().click();
+  await expect(cards.first().getByRole("button").first()).toHaveAttribute("aria-expanded", "false");
+  await expect(cards.last().getByRole("button").first()).toHaveAttribute("aria-expanded", "true");
 });
 test("empty order history retains navigation", async ({ page }) => {
   await page.goto("/orders", { waitUntil: "domcontentloaded" });
