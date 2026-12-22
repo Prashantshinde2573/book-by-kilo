@@ -7,12 +7,19 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { formatPrice } from "../data/books";
 import { useAppContext } from "../context/AppContext";
 import { formatEnvironmentalSavings } from "../utils/environmental";
+import OrderDetailsModal from "./OrderDetailsModal";
 import styles from "./MyOrdersPage.module.css";
 
 export default function MyOrdersPage() {
   const { orders } = useAppContext();
   const location = useLocation();
   const newOrderId = location.state?.newOrderId;
+  const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
+  const openOrder = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setSelectedOrder(id);
+  };
   const [sort, setSort] = useState("latest");
   const [tracking, setTracking] = useState<string | null>(null);
   useEffect(() => {
@@ -31,6 +38,7 @@ export default function MyOrdersPage() {
   };
   return (
     <div className={styles.page}>
+      {selectedOrder && <OrderDetailsModal orderId={selectedOrder} onClose={() => setSelectedOrder(null)} />}
       <div className="page-header-banner">
         <span className="catalog-kicker">ACCOUNT OVERVIEW</span>
         <h1 className="catalog-title">My Orders</h1>
@@ -51,7 +59,7 @@ export default function MyOrdersPage() {
             const cancelled = /cancel|fail/i.test(status);
             const panelId = `order-panel-${encodeURIComponent(order.id)}`;
             return <article className={styles.card} key={order.id}>
-              <Link to={`/orders/${encodeURIComponent(order.id)}`} className={`${styles.header} ${isOpen ? styles.headerOpen : ""}`}>
+              <Link to={`/orders/${encodeURIComponent(order.id)}`} onClick={event => openOrder(event, order.id)} aria-haspopup="dialog" className={`${styles.header} ${isOpen ? styles.headerOpen : ""}`}>
                 <span className={styles.package}><FiPackage aria-hidden="true" /></span>
                 <span className={styles.identity}><strong>Order ID: #{order.id}</strong><span><FiClock aria-hidden="true" />{formatDate(order.date)}</span></span>
                 <span className={styles.badges}><span className={`${styles.status} ${cancelled ? styles.neutral : styles.confirmed}`}><FiCheckCircle aria-hidden="true" />{status}</span>{isOpen && <span className={`${styles.status} ${paid ? styles.confirmed : styles.pending}`}>{paymentStatus}</span>}</span>
@@ -66,7 +74,7 @@ export default function MyOrdersPage() {
                 <div className={styles.footer}>
                   <div className={styles.address}><FiMapPin aria-hidden="true" /><div><h3>Delivery Address</h3>{order.shippingAddress && <p><strong>{order.shippingAddress.fullName}</strong> ({order.shippingAddress.phone})<br />{order.shippingAddress.address}<br />{order.shippingAddress.city}, {order.shippingAddress.state} - {order.shippingAddress.pincode}</p>}</div></div>
                   <dl className={styles.summary}><div><dt>Original MRP:</dt><dd className={styles.mrp}>{formatPrice(order.totalMrp || order.subtotal)}</dd></div>{order.totalSavings > 0 && <div className={styles.savings}><dt>Total Savings:</dt><dd>- {formatPrice(order.totalSavings)} ({order.savingsPercent}% OFF)</dd></div>}<div><dt>Payment Method:</dt><dd>{order.paymentMethod || "Cash on Delivery (COD)"}</dd></div><div className={styles.total}><dt>Grand Total:</dt><dd>{formatPrice(order.totalAmount)}</dd></div>{order.totalEcoSavings > 0 && <div className={styles.eco}><dt>Environmental Saving:</dt><dd>{formatEnvironmentalSavings(order.totalEcoSavings)}</dd></div>}</dl>
-                  <div className={styles.actions}><Button className={styles.primary} aria-expanded={tracking === order.id} onClick={() => setTracking(tracking === order.id ? null : order.id)}><FiMapPin />Track Order</Button><Link className={styles.secondary} to={`/orders/${encodeURIComponent(order.id)}`}><FiFileText />Order Details</Link></div>
+                  <div className={styles.actions}><Button className={styles.primary} aria-expanded={tracking === order.id} onClick={() => setTracking(tracking === order.id ? null : order.id)}><FiMapPin />Track Order</Button><Link className={styles.secondary} to={`/orders/${encodeURIComponent(order.id)}`} onClick={event => openOrder(event, order.id)} aria-haspopup="dialog"><FiFileText />Order Details</Link></div>
                 </div>
                 {tracking === order.id && <div className={styles.info} role="status"><strong>Order status: {status}</strong><p>No live courier tracking is available for this order. Your current recorded order status is shown above.</p></div>}
               </div>

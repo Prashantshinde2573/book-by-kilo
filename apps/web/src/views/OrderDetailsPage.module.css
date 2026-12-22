@@ -56,3 +56,33 @@
 .back { display: inline-flex; gap: 8px; align-items: center; margin-bottom: 24px; }
 @media (max-width: 1024px) { .layout { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; } .card { padding: 20px; } .statusCard { padding: 24px; } .package { display: none; } .statusActions { grid-template-columns: 1fr; gap: 12px; } .information > div { grid-template-columns: 22px minmax(0, 1fr); } .information dd { grid-column: 2; text-align: left; } }
 @media (max-width: 850px) { .page { padding: 20px 16px 40px; } .layout { grid-template-columns: minmax(0, 1fr); } .heading { gap: 12px; margin-bottom: 20px; } .breadcrumbs { font-size: 11px; margin-bottom: 20px; } .main, .sidebar { gap: 18px; } .statusContent { gap: 12px; min-height: 90px; } .statusIcon { width: 46px; height: 46px; font-size: 25px; } .statusContent h2 { font-size: 22px; } .statusContent p { font-size: 13px; } .statusActions { grid-template-columns: 1fr 1fr; gap: 10px; } .primary, .secondary { font-size: 12px; padding: 11px 10px; } .item { grid-template-columns: 52px minmax(0, 1fr); padding: 12px; gap: 12px; } .cover { height: 76px; } .book > a { font-size: 14px; } .book p { font-size: 12px; } .itemPrice { grid-column: 2; display: flex; align-items: center; gap: 10px; text-align: left; } }
+.modalContent { padding: 22px 28px 28px; color: var(--color-ink); font-family: var(--font-sans); }
+.modalContent .heading { margin-bottom: 18px; }
+.modalContent .layout { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px; }
+.modalContent .card { padding: 20px; border-radius: 12px; box-shadow: none; }
+.modalContent .card h2 { font-size: 17px; margin-bottom: 18px; }
+.modalContent .statusCard { padding: 20px; }
+.modalContent .statusContent { min-height: 80px; gap: 12px; }
+.modalContent .statusContent h2 { font-size: 21px; margin-bottom: 7px; }
+.modalContent .statusIcon { width: 44px; height: 44px; font-size: 24px; }
+.modalContent .package { display: none; }
+.modalContent .statusActions { gap: 10px; }
+.modalContent .primary, .modalContent .secondary { font: 700 12px/1.4 var(--font-sans); cursor: pointer; }
+.modalContent .information > div { grid-template-columns: 22px minmax(0, 1fr); }
+.modalContent .information dd { grid-column: 2; text-align: left; }
+.progress { border: 1px solid var(--color-tone-e5e7eb); border-radius: 12px; padding: 22px; margin-bottom: 24px; background: var(--color-tone-f9fafb); }
+.progressHeading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.progressHeading h2 { font-size: 17px; margin: 0; font-weight: 750; }
+.timeline { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
+.timeline li { position: relative; display: flex; align-items: center; flex-direction: column; gap: 10px; text-align: center; min-width: 0; }
+.timeline li:not(:last-child)::after { content: ""; position: absolute; top: 18px; left: calc(50% + 19px); width: calc(100% - 38px); height: 2px; background: var(--color-tone-e5e7eb); }
+.timeline .stepComplete::after { background: var(--color-brand); }
+.stepIcon { position: relative; z-index: 1; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--color-tone-e5e7eb); background: var(--color-surface); color: var(--color-tone-9ca3af); font-size: 17px; }
+.stepComplete .stepIcon { color: var(--color-brand); background: var(--color-tone-fef2f2); border-color: var(--color-tone-fecaca); }
+.stepCurrent .stepIcon { color: var(--color-surface); background: var(--color-brand); border-color: var(--color-brand); box-shadow: 0 0 0 4px var(--color-tone-fef2f2); }
+.timeline strong { display: block; font-size: 11px; line-height: 1.5; font-weight: 700; }
+.timeline small { display: block; margin: 4px 5px 0; font-size: 10px; line-height: 1.5; color: var(--color-muted); }
+.stepPending strong { color: var(--color-muted); }
+.progressNote { margin: 18px 0 0; font-size: 11px; line-height: 1.6; color: var(--color-muted); }
+@media (max-width: 850px) { .modalContent { padding: 18px 16px 24px; } .modalContent .layout { grid-template-columns: minmax(0, 1fr); } .modalContent .statusActions { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .progress { padding: 18px 16px; } .progressHeading { margin-bottom: 20px; } .timeline { grid-template-columns: minmax(0, 1fr); gap: 0; } .timeline li { flex-direction: row; text-align: left; gap: 14px; padding-bottom: 20px; } .timeline li:last-child { padding-bottom: 0; } .timeline li:not(:last-child)::after { left: 18px; top: 38px; width: 2px; height: calc(100% - 38px); } .timeline strong { font-size: 12px; } .timeline small { margin: 3px 0 0; font-size: 11px; } .stepIcon { flex-shrink: 0; } .modalContent .card { padding: 18px 16px; } }
