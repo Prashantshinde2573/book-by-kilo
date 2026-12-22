@@ -132,7 +132,7 @@ export default function ProductPage({ allBooks: initialBooks }: { allBooks: Book
         </div>
       </div>
 
-      <div className="pdp-rec-section">
+      <div className={styles.recommendations}>
         <div className="pdp-rec-header">
           <div>
             <span className="pdp-rec-kicker">CURATED RECOMMENDATIONS</span>
